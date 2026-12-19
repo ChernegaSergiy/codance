@@ -66,6 +66,25 @@ php --ri gtk4
 composer install
 ```
 
+## Packaging
+
+Clone [php-gtk4-builder](https://github.com/ChernegaSergiy/php-gtk4-builder) into a separate directory. Install its dependencies and put its `bin/` directory on your `PATH`. Build from a clean Codance checkout so the packages include only production dependencies.
+
+```sh
+composer install --no-dev
+```
+
+Run the command for each format you need. All targets use [gtk4-app.json](gtk4-app.json) and write packages to `dist/`.
+
+| Format | Command | Requirements |
+| --- | --- | --- |
+| PHAR | `gtk4-build phar` | Run the archive with the same PHP extensions and GStreamer plugins as a source checkout. |
+| RPM | `gtk4-build rpm` | Install `rpm-build` to build the package. Fedora users can build the [companion php-gtk4 RPM](https://github.com/ChernegaSergiy/php-gtk4-builder/blob/main/examples/php-gtk4.spec) and install both RPMs together. |
+| Flatpak | `gtk4-build flatpak` | Install Flatpak, flatpak-builder and the GNOME 50 SDK and runtime. The sandbox allows audio playback and read-only access to the Music directory. |
+| AppImage | `gtk4-build appimage` | Install GCC, pkg-config, GStreamer development files and the plugins listed in the configuration. Enable GTK4 and FFI in the build PHP and install their shared modules in its extension directory. |
+
+To prepare the Flatpak environment with Flathub configured, run `flatpak install --user flathub org.gnome.Sdk//50 org.gnome.Platform//50`. Codance leaves runtime installation and updates to you.
+
 ## Listening
 
 - Open an album or artist to play all tracks, shuffle the selection or start with a particular song.

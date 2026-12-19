@@ -1,0 +1,51 @@
+{
+    "id": "io.github.ChernegaSergiy.Codance",
+    "name": "Codance",
+    "version": "0.1.0",
+    "summary": "Browse and play a local music collection",
+    "license": "LicenseRef-CSSM-Unlimited-2.0",
+    "maintainer": "Serhii Cherneha <chernegasergiy3@gmail.com>",
+    "categories": ["AudioVideo", "Audio", "Player"],
+    "entry": "main.php",
+    "icon": "assets/logo-squircle.svg",
+    "include": ["src", "vendor", "LICENSE"],
+    "resources": ["resources"],
+    "php": {
+        "minVersion": "8.1",
+        "extensions": ["ffi", "json", "phar"]
+    },
+    "deps": {
+        "rpm": [
+            "php-gtk4 >= 0.2.0",
+            "libadwaita >= 1.5",
+            "gstreamer1-plugins-base",
+            "gstreamer1-plugins-good",
+            "gstreamer1-plugins-bad-free"
+        ],
+        "flatpakRuntime": "org.gnome.Platform//50"
+    },
+    "flatpak": {
+        "installDeps": false,
+        "php": {
+            "version": "8.4.29",
+            "sha256": "f9b561a9990affaf48d0bec376a6b8c15c3324db0eac178b2a90a31bd285db47"
+        },
+        "phpGtk4": {"commit": "7f01fcc816d07a56a8961c3a4807346e23c4c2f9"},
+        "finishArgs": [
+            "--share=ipc",
+            "--socket=wayland",
+            "--socket=fallback-x11",
+            "--device=dri",
+            "--socket=pulseaudio",
+            "--filesystem=xdg-music:ro"
+        ]
+    },
+    "appimage": {
+        "gstreamerPlugins": [
+            "coreelements", "playback", "typefindfunctions", "audioconvert",
+            "audioresample", "volume", "autodetect", "pulseaudio",
+            "wavparse", "audioparsers", "id3demux", "mpg123", "flac",
+            "ogg", "vorbis", "opus", "isomp4", "faad"
+        ]
+    }
+}
