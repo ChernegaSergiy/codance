@@ -67,6 +67,45 @@ final class PlayerTest extends TestCase
         self::assertTrue($checkRan, 'The application did not run the window check.');
     }
 
+    public function testSavedPositionAppearsWithoutStartingPlayback() : void
+    {
+        $this->withWindow(function ($window) {
+            $root = sys_get_temp_dir() . '/codance-' . bin2hex(random_bytes(6));
+            $db = Database::open($root);
+            $index = new Index($db);
+            try {
+                $index->sources->add($root);
+                file_put_contents("$root/a.mp3", 'first');
+                file_put_contents("$root/b.mp3", 'second');
+                $index->refresh();
+                $db->exec('UPDATE tracks SET duration = 240');
+                $tracks = $index->tracks();
+                [$a, $b] = array_keys($tracks);
+                $queue = new \Codance\Playback\Queue([$b, $a]);
+                $index->session()->save($queue, $tracks[$b], 157.123, 0.4, true, ['Now playing', null, 'isArtist' => false]);
+                $player = new Player($window, $tracks, $index);
+                $window->present();
+                $audio = $this->value($player, 'audio');
+                self::assertFalse($audio->loaded());
+                self::assertFalse($audio->playing);
+                self::assertSame(157.123, $audio->elapsed);
+                self::assertSame(0.4, $this->value($player, 'volume')->getValue());
+                self::assertTrue($this->value($player, 'repeat'));
+                self::assertSame('Now playing', $this->value($player, 'heading')->getTitle());
+                self::assertSame([$b, $a], $this->value($player, 'queue')->ids());
+                (new ReflectionMethod($player, 'command'))->invoke($player, 'seek', 0.5);
+                self::assertSame(120.0, $index->session()->restore($tracks)['seconds']);
+                $window->close();
+                self::assertSame(120.0, $index->session()->restore($tracks)['seconds']);
+            } finally {
+                foreach (glob("$root/*") as $file) {
+                    unlink($file);
+                }
+                rmdir($root);
+            }
+        });
+    }
+
     public function testEmptyLibraryAndRescanWithSparseIds() : void
     {
         $this->withWindow(function ($window) {

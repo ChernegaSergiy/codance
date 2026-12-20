@@ -12,6 +12,7 @@ use Codance\Library\Library;
 use Codance\Library\ScanProcess;
 use Codance\Playback\Favorites;
 use Codance\Playback\Queue;
+use Codance\Playback\Session;
 use Codance\Ui\Pages\Browse;
 use Codance\Ui\Pages\Collection;
 use Codance\Ui\Pages\Search;
@@ -41,6 +42,11 @@ class Player
     private Queue $queue;
 
     private bool $demo;
+    private ?Session $session = null;
+    private float $resume = 0;
+    private float $initialVolume = 0.65;
+    private int $lastSave = 0;
+    private bool $resumeAfterScan = false;
 
     public function __construct(
         private Adw\ApplicationWindow $window,
@@ -48,7 +54,15 @@ class Player
         private ?Index $index = null
     ) {
         $this->demo = $tracks && null === reset($tracks)['path'];
+        $this->session = $this->demo ? null : $index?->session();
+        $state = $this->session?->restore($tracks);
         $this->queue = new Queue(array_keys($tracks));
+        if ($state) {
+            $this->queue->play($state['current'], $state['queue']);
+            $this->resume = $state['seconds'];
+            $this->initialVolume = $state['volume'];
+            $this->repeat = $state['repeat'];
+        }
         $this->favorites = $this->demo ? new Favorites([0, 4, 6, 12, 19]) : ($index?->favorites() ?? new Favorites());
 
         $this->split = new Adw\OverlaySplitView();
@@ -105,7 +119,28 @@ class Player
 
         $this->setupAudio();
         $window->addBreakpoint($this->compact);
-        $this->open('Albums');
+        $this->open(...($state['location'] ?? ['Albums']));
+    }
+
+    private function saveSession(bool $selected = false) : void
+    {
+        if (! $this->session || $this->demo || ! $this->tracks) {
+            return;
+        }
+        try {
+            $this->session->save(
+                $this->queue,
+                $this->tracks[$this->queue->current()],
+                $this->audio?->loaded() ? $this->audio->elapsed : $this->resume,
+                $this->volume->getValue(),
+                $this->repeat,
+                $this->location,
+                $selected
+            );
+            $this->lastSave = hrtime(true);
+        } catch (Throwable $error) {
+            $this->notice('Cannot save playback. ' . $error->getMessage());
+        }
     }
 
     private function updateNavigation() : void
@@ -127,7 +162,8 @@ class Player
             fn () => $this->location[0],
             $this->open(...),
             $this->select(...),
-            $this->notice(...)
+            $this->notice(...),
+            fn () => $this->saveSession()
         );
 
         $this->browse = new Browse($tracks, $this->heading, $this->open(...));
@@ -171,6 +207,7 @@ class Player
             $this->glib->g_source_remove($this->scanTimer);
             $this->scanTimer = 0;
         }
+        $this->resumeAfterScan = false;
         $this->scan?->cancel();
         $this->scan = null;
         $this->scanBanner->setRevealed(false);
@@ -192,6 +229,10 @@ class Player
             if ($tracks !== $this->tracks || $this->demo) {
                 $this->replaceTracks($tracks, false);
             }
+            if ($this->resumeAfterScan && $this->tracks) {
+                $this->resumeAfterScan = false;
+                $this->start($this->resume);
+            }
             if ($offline) {
                 $this->notice("Unavailable music folders: $offline");
             } elseif (! $tracks && ! $this->index) {
@@ -208,14 +249,18 @@ class Player
 
     private function replaceTracks(array $tracks, bool $demo) : void
     {
+        $this->saveSession();
         $current = $this->queue->current();
+        $state = $demo ? null : $this->session?->restore($tracks);
         $queue = new Queue(array_keys($tracks));
-        if ($this->demo === $demo && isset($tracks[$current])) {
-            $remaining = array_values(array_intersect($this->queue->ids(), array_keys($tracks)));
-            $queue->play($current, $this->queue->ids() === array_keys($this->tracks) ? array_keys($tracks) : $remaining);
-        } else {
+        if ($state) {
+            $queue->play($state['current'], $state['queue']);
+        }
+        if ($this->demo !== $demo || ! isset($tracks[$current]) || $current !== $queue->current()
+            || ($tracks[$current]['fingerprint'] ?? null) !== ($this->tracks[$current]['fingerprint'] ?? null)) {
             $this->audio?->stop();
         }
+        $this->resume = $state['seconds'] ?? 0.0;
         if (! $demo && $this->index) {
             $this->favorites = $this->index->favorites();
         } elseif ($this->demo !== $demo) {
@@ -228,7 +273,7 @@ class Player
         $this->bindTracks($tracks);
         $this->history = [];
         $this->location = [];
-        $this->open('Albums');
+        $this->open(...($state['location'] ?? ['Albums']));
         $this->refresh();
     }
 
@@ -286,6 +331,7 @@ class Player
         }
 
         $this->location = $location;
+        $this->saveSession();
         $this->back->setSensitive((bool)$this->history);
         $this->sidebar->select($name);
 
@@ -368,13 +414,14 @@ class Player
 
         $this->volume = new Gtk\Adjustment([
             'upper' => 1,
-            'value' => 0.65,
+            'value' => $this->initialVolume,
             'step-increment' => 0.05,
             'page-increment' => 0.1
         ]);
 
         $this->volume->connect('value-changed', function ($range) {
             $this->audio?->volume($range->getValue());
+            $this->saveSession();
             $this->update();
         });
 
@@ -388,6 +435,7 @@ class Player
 
         try {
             $this->audio = new Audio();
+            $this->audio->volume($this->initialVolume);
 
             $this->audio->watch(function ($ended, $error) {
                 if ($error) {
@@ -396,7 +444,12 @@ class Player
                     return;
                 }
 
+                if ($this->audio->playing && hrtime(true) - $this->lastSave >= 5000000000) {
+                    $this->saveSession();
+                }
                 if ($ended) {
+                    $this->resume = 0;
+                    $this->saveSession();
                     if ($this->repeat) {
                         $this->start();
                     } else {
@@ -416,6 +469,7 @@ class Player
 
         $this->window->connect('close-request', function () {
             $this->cancelScan();
+            $this->saveSession();
             $this->audio?->shutdown();
             return false;
         });
@@ -430,8 +484,9 @@ class Player
 
     private string $playbackError = 'Playback requires PHP FFI and GStreamer.';
 
-    private function start() : void
+    private function start(float $resume = 0.0) : void
     {
+        $this->resumeAfterScan = false;
         if (! $this->audio) {
             $this->notice($this->playbackError);
             $this->refresh();
@@ -440,8 +495,11 @@ class Player
 
         try {
             $this->audio->start(
-                $this->tracks[$this->queue->current()]['path'] ?? DemoAudio::path($this->queue->current())
+                $this->tracks[$this->queue->current()]['path'] ?? DemoAudio::path($this->queue->current()),
+                $resume
             );
+            $this->resume = 0;
+            $this->saveSession(true);
         } catch (Throwable $e) {
             $this->notice($e->getMessage());
         }
@@ -452,12 +510,18 @@ class Player
     private function toggle() : void
     {
         if (! $this->audio?->loaded()) {
-            $this->start();
+            if ($this->resume > 0 && $this->scan) {
+                $this->resumeAfterScan = ! $this->resumeAfterScan;
+                $this->notice($this->resumeAfterScan ? 'Playback will resume after scanning.' : 'Resume cancelled.');
+                return;
+            }
+            $this->start($this->resume);
             return;
         }
 
         try {
             $this->audio->toggle();
+            $this->saveSession();
         } catch (Throwable $e) {
             $this->notice($e->getMessage());
         }
@@ -483,6 +547,17 @@ class Player
 
     private function command(string $action, float|bool $value = false) : void
     {
+        if ($this->session && ! $this->audio?->loaded() && in_array($action, ['seek', 'forward', 'rewind'], true)) {
+            $length = $this->tracks[$this->queue->current()]['duration'] ?? 0;
+            if ($length > 0) {
+                $target = 'seek' === $action ? $length * $value : $this->resume + ('forward' === $action ? 10 : -10);
+                $this->resume = max(0, min($length, $target));
+                $this->saveSession();
+                $this->update();
+            }
+            return;
+        }
+
         match ($action) {
             'previous' => $this->move(-1),
             'next' => $this->move(1),
@@ -494,6 +569,7 @@ class Player
             'queue' => $this->open('Play queue'),
             'details' => $this->open('Now playing'),
         };
+        $this->saveSession();
 
         $this->update();
     }
@@ -516,6 +592,10 @@ class Player
 
     private function update() : void
     {
+        if ($this->session && $this->audio && ! $this->audio->loaded()) {
+            $this->audio->elapsed = $this->resume;
+            $this->audio->length = $this->tracks[$this->queue->current()]['duration'] ?? 0;
+        }
         $this->dock->sync($this->audio, $this->repeat, $this->volume->getValue());
         $this->full->sync($this->audio, $this->repeat, $this->volume->getValue());
     }

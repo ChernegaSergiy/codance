@@ -24,7 +24,8 @@ final class SongList
         private Closure $page,
         private Closure $open,
         private Closure $select,
-        private Closure $notice
+        private Closure $notice,
+        private ?Closure $queueChanged = null
     ) {}
 
     public function reset() : void
@@ -119,6 +120,7 @@ final class SongList
                     return;
                 }
 
+                $this->queueChanged?->__invoke();
                 ($this->notice)('Playing next: ' . $this->tracks[$id]['title']);
 
                 if (($this->page)() === 'Play queue') {
@@ -142,6 +144,7 @@ final class SongList
                 }
 
                 $this->queue->remove($id);
+                $this->queueChanged?->__invoke();
                 ($this->open)('Play queue', null, false);
             };
         }

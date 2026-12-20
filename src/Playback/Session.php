@@ -12,6 +12,7 @@ final class Session
     private array $offline = [];
     private bool $waiting = false;
     private array $visible = [];
+    private array $library = [];
 
     public function __construct(private PDO $db)
     {
@@ -28,9 +29,9 @@ final class Session
         $ids = $this->state['queue'] ?? [];
         $current = $this->state['current'] ?? 0;
         $this->waiting = in_array($current, $this->offline, true);
-        $available = array_keys($tracks);
+        $available = $this->library = array_keys($tracks);
         $queue = array_values(array_intersect($ids, $available));
-        if (! $queue) {
+        if (! $queue || ($this->state['wholeLibrary'] ?? false)) {
             $queue = $available;
         }
         $this->visible = $queue;
@@ -85,6 +86,9 @@ final class Session
                 }
             }
             $state['queue'] = $ids;
+            if (! $this->offline || $queue->ids() !== $this->visible) {
+                $state['wholeLibrary'] = $queue->ids() === $this->library;
+            }
         }
 
         if ($state !== $this->state) {
