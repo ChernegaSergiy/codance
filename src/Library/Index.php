@@ -19,6 +19,11 @@ final class Index
         $this->sources = new Sources($db);
     }
 
+    public function directory() : string
+    {
+        return dirname($this->db->query('PRAGMA database_list')->fetch()['file']);
+    }
+
     public function favorites() : Favorites
     {
         return new Favorites(db: $this->db);
