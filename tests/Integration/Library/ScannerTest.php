@@ -9,6 +9,25 @@ use PHPUnit\Framework\TestCase;
 
 final class ScannerTest extends TestCase
 {
+    public function testUnreadableTracksDoNotHideOtherSongs() : void
+    {
+        $root = sys_get_temp_dir() . '/codance-' . bin2hex(random_bytes(6));
+        mkdir($root, 0700);
+        touch("$root/ok.wav");
+        touch("$root/locked.mp3");
+        chmod("$root/locked.mp3", 0000);
+        try {
+            if (is_readable("$root/locked.mp3")) {
+                self::markTestSkipped('Process can bypass file permissions');
+            }
+            self::assertSame(["$root/ok.wav"], array_keys(iterator_to_array(Scanner::files($root))));
+        } finally {
+            unlink("$root/ok.wav");
+            unlink("$root/locked.mp3");
+            rmdir($root);
+        }
+    }
+
     public function testOnlyVisibleRegularMusicFilesAreDiscovered() : void
     {
         $root = sys_get_temp_dir() . '/codance-' . bin2hex(random_bytes(6));

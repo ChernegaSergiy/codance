@@ -6,7 +6,6 @@ namespace Codance\Library;
 
 use FilesystemIterator;
 use Generator;
-use RuntimeException;
 
 final class Scanner
 {
@@ -23,7 +22,7 @@ final class Scanner
                 $path = $file->getPathname();
                 $stat = @stat($path);
                 if (! $stat || ! $file->isReadable()) {
-                    throw new RuntimeException("Cannot read $path");
+                    continue;
                 }
 
                 yield $path => [

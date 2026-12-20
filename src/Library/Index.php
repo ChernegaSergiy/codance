@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Codance\Library;
 
 use PDO;
-use Throwable;
 use RuntimeException;
+use Throwable;
 
 final class Index
 {
@@ -100,12 +100,10 @@ final class Index
                 continue;
             }
 
-            $candidates = &$moves[$stat['device']][$stat['inode']];
-            if (null === $id && $candidates) {
-                $id = array_pop($candidates);
+            if (null === $id && ! empty($moves[$stat['device']][$stat['inode']])) {
+                $id = array_pop($moves[$stat['device']][$stat['inode']]);
                 unset($removed[$id]);
             }
-            unset($candidates);
 
             $save->execute(compact('id', 'source') + $stat + Library::describe($root, $path));
         }

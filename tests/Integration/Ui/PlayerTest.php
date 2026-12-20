@@ -90,6 +90,13 @@ final class PlayerTest extends TestCase
                 $rescan->invoke($player);
                 self::assertSame($id, $this->value($player, 'queue')->current());
                 self::assertCount(2, $this->value($player, 'queue')->ids());
+                mkdir("$root-offline");
+                $offline = $index->sources->add("$root-offline");
+                rmdir("$root-offline");
+                $rescan->invoke($player);
+                self::assertSame(0, $index->sources->all()[1]['available']);
+                self::assertCount(2, $this->value($player, 'tracks'));
+                $index->sources->remove($offline);
                 $index->sources->remove($index->sources->all()[0]['id']);
                 $rescan->invoke($player);
                 self::assertFalse($this->value($player, 'footer')->getVisible());
