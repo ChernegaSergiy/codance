@@ -7,6 +7,7 @@ namespace Codance\Ui;
 use Adw;
 use Closure;
 use Codance\Audio\Audio;
+use Codance\Library\Library;
 use Gtk;
 
 /** A persistent controller. Updating a track only changes values, never the layout. */
@@ -14,6 +15,8 @@ final class Transport extends Gtk\Box
 {
     private Gtk\Label $title;
     private Gtk\Label $artist;
+    private Gtk\Label $guest;
+    private Gtk\Box $guestLink;
     private Gtk\Label $album;
     private Gtk\Label $elapsed;
     private Gtk\Label $duration;
@@ -58,16 +61,28 @@ final class Transport extends Gtk\Box
             $links = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 2);
             $links->setHalign(Gtk\Align::CENTER);
             $this->album = new EllipsizedLabel('', 'dim-label');
-            foreach (['artist' => $this->artist, 'album' => $this->album] as $action => $label) {
+            $this->guest = new EllipsizedLabel('', 'dim-label');
+            $this->guestLink = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 2);
+            $this->guestLink->append(new Gtk\Label('&'));
+            $this->guestLink->setVisible(false);
+            foreach ([$this->artist, $this->guest, $this->album] as $label) {
                 $label->max_width_chars = 18;
                 $button = new Gtk\Button();
                 $button->addCssClass('flat');
                 $button->setChild($label);
-                $button->setTooltipText('Show ' . $action);
-                $button->connect('clicked', fn () => $command($action));
-                $links->append($button);
-                if ('artist' === $action) {
+                if ($label === $this->album) {
                     $links->append(new Gtk\Label('·'));
+                    $button->setTooltipText('Show album');
+                    $button->connect('clicked', fn () => $command('album'));
+                } else {
+                    $button->setTooltipText('Show artist');
+                    $button->connect('clicked', fn () => $command('artist', $label->getText()));
+                }
+                if ($label === $this->guest) {
+                    $this->guestLink->append($button);
+                    $links->append($this->guestLink);
+                } else {
+                    $links->append($button);
                 }
             }
             $metadata->append($links);
@@ -238,9 +253,14 @@ final class Transport extends Gtk\Box
     public function track(array $track) : void
     {
         $this->title->setText($track['title']);
-        $this->artist->setText($track['artist']);
         if ($this->large) {
+            $artists = Library::artists($track);
+            $this->artist->setText($artists[0]);
+            $this->guest->setText($artists[1] ?? '');
+            $this->guestLink->setVisible(isset($artists[1]));
             $this->album->setText($track['album']);
+        } else {
+            $this->artist->setText($track['artist']);
         }
 
         $this->art->setCover($track['cover']);

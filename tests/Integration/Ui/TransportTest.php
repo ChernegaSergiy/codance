@@ -101,6 +101,32 @@ final class TransportTest extends TestCase
         self::assertTrue(! $expected, 'Incomplete breakpoint transitions');
     }
 
+    public function testNowPlayingLinksEachPerformerAndHidesTheGuestOnSoloTracks() : void
+    {
+        self::assertTrue(Adw\init());
+        $actions = [];
+        $transport = new Transport(true, static function (...$args) use (&$actions) {
+            $actions[] = $args;
+        }, new Gtk\Adjustment(['upper' => 1]), new Adw\Breakpoint('max-width: 800px'));
+        $track = ['title' => 'Song', 'artist' => 'Band, Guest', 'album_artist' => 'Band', 'album' => 'Record', 'cover' => 0];
+        $transport->track($track);
+        $links = [];
+        foreach (self::controls($transport) as $widget) {
+            if ($widget instanceof Gtk\Label && $widget->getParent() instanceof Gtk\Button) {
+                $links[$widget->getText()] = $widget->getParent();
+            }
+        }
+        foreach (['Band', 'Guest', 'Record'] as $name) {
+            $links[$name]->emit('clicked');
+        }
+        self::assertSame([['artist', 'Band'], ['artist', 'Guest'], ['album']], $actions);
+        self::assertTrue($links['Guest']->getParent()->getVisible());
+        $transport->track(['artist' => 'Solo'] + $track);
+        self::assertFalse($links['Guest']->getParent()->getVisible());
+        $links['Band']->emit('clicked');
+        self::assertSame(['artist', 'Solo'], end($actions));
+    }
+
     public function testLoadingSeekingAndCompactLayout() : void
     {
         self::assertTrue(Adw\init());

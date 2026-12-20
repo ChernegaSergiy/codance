@@ -648,7 +648,7 @@ class Player
         $this->start();
     }
 
-    private function command(string $action, float|bool $value = false) : void
+    private function command(string $action, float|bool|string $value = false) : void
     {
         if ($this->session && ! $this->audio?->loaded() && in_array($action, ['seek', 'forward', 'rewind'], true)) {
             $length = $this->tracks[$this->queue->current()]['duration'] ?? 0;
@@ -674,7 +674,8 @@ class Player
             'favorite' => $this->favorites->set($this->queue->current(), (bool) $value),
             'repeat' => $this->repeat = $value,
             'queue' => $this->open('Play queue'),
-            'artist', 'album' => $this->songs->showCollection($this->queue->current(), 'artist' === $action),
+            'artist' => $this->songs->showArtist($value),
+            'album' => $this->songs->showAlbum($this->queue->current()),
             'details' => $this->open('Now playing'),
         };
         if ('favorite' === $action) {

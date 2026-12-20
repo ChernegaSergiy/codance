@@ -101,20 +101,15 @@ final class SongList
         $body->append($list);
     }
 
-    public function showCollection(int $id, bool $artist) : void
+    public function showAlbum(int $id) : void
     {
         $track = $this->tracks[$id];
-        if ($artist) {
-            $this->showArtist(Library::artists($track)[0]);
-            return;
-        }
-
         $key = Library::albumKey($track);
         $matches = array_filter($this->tracks, fn ($song) => Library::albumKey($song) === $key);
         ($this->open)($track['album'], array_keys($matches), true, false);
     }
 
-    private function showArtist(string $name) : void
+    public function showArtist(string $name) : void
     {
         ($this->open)($name, Library::artistTracks($this->tracks, $name), true, true);
     }
@@ -146,7 +141,7 @@ final class SongList
                     ($this->open)('Play queue', null, false);
                 }
             },
-            'Show album' => fn () => $this->showCollection($id, false),
+            'Show album' => fn () => $this->showAlbum($id),
         ];
         $artists = Library::artists($this->tracks[$id]);
         foreach ($artists as $artist) {
