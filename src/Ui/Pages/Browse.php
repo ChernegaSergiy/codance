@@ -6,6 +6,7 @@ namespace Codance\Ui\Pages;
 
 use Adw;
 use Closure;
+use Codance\Library\Artwork;
 use Codance\Ui\AlbumCover;
 use Codance\Ui\CountFormatter;
 use Codance\Ui\EllipsizedLabel;
@@ -42,7 +43,8 @@ final class Browse
             $title = 'Albums' === $name ? $t['album'] : $t['artist'];
 
             $card = new Gtk\Box(Gtk\Orientation::VERTICAL, 4);
-            $card->append(new AlbumCover($t['cover'], 156));
+            $cover = 'Albums' === $name ? Artwork::forAlbum($this->tracks, $group) : $t['cover'];
+            $card->append(new AlbumCover($cover, 156));
 
             $caption = new EllipsizedLabel($title, 'heading');
             $caption->setMarginTop(5);

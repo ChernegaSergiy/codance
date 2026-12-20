@@ -9,6 +9,23 @@ use PHPUnit\Framework\TestCase;
 
 final class ArtworkTest extends TestCase
 {
+    public function testAlbumCoverIgnoresMissingArtworkAndIndividualSingles() : void
+    {
+        $tracks = [
+            7 => ['cover' => 'single.jpg'],
+            9 => ['cover' => 'album.jpg'],
+            4 => ['cover' => null],
+            6 => ['cover' => 'album.jpg'],
+            8 => ['cover' => 0]
+        ];
+
+        self::assertSame('album.jpg', Artwork::forAlbum($tracks, [7, 9, 4, 6]));
+        self::assertSame('single.jpg', Artwork::forAlbum($tracks, [9, 7]));
+        self::assertSame('single.jpg', Artwork::forAlbum($tracks, [7, 9]));
+        self::assertNull(Artwork::forAlbum($tracks, [4]));
+        self::assertSame(0, Artwork::forAlbum($tracks, [4, 8]));
+    }
+
     public function testEmbeddedAndFolderArtwork() : void
     {
         $old = getenv('XDG_CACHE_HOME');

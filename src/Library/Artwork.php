@@ -8,6 +8,30 @@ use Codance\Storage\Directories;
 
 final class Artwork
 {
+    /** Prefer the most common cover. Break ties by track ID, independent of display order. */
+    public static function forAlbum(array $tracks, array $ids) : int|string|null
+    {
+        $counts = [];
+        $first = [];
+        foreach ($ids as $id) {
+            $cover = $tracks[$id]['cover'];
+            if (null === $cover) {
+                continue;
+            }
+            $counts[$cover] = ($counts[$cover] ?? 0) + 1;
+            $first[$cover] = min($first[$cover] ?? $id, $id);
+        }
+
+        if (! $counts) {
+            return null;
+        }
+
+        $candidates = array_keys($counts, max($counts), true);
+        $id = min(array_intersect_key($first, array_flip($candidates)));
+
+        return $tracks[$id]['cover'];
+    }
+
     public static function cache(array $pictures) : ?string
     {
         foreach ($pictures as $picture) {

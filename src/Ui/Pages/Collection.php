@@ -6,6 +6,7 @@ namespace Codance\Ui\Pages;
 
 use Adw;
 use Closure;
+use Codance\Library\Artwork;
 use Codance\Ui\AlbumCover;
 use Codance\Ui\CountFormatter;
 use Codance\Ui\SongList;
@@ -39,7 +40,8 @@ final class Collection
         $summary->setMarginEnd(8);
         $summary->setMarginTop(8);
         $summary->setMarginBottom(8);
-        $summary->append(new AlbumCover($t['cover'], 184));
+        $cover = $isArtist ? $t['cover'] : Artwork::forAlbum($this->tracks, $ids);
+        $summary->append(new AlbumCover($cover, 184));
 
         $meta = new Gtk\Box(Gtk\Orientation::VERTICAL, 12);
         $meta->setHalign(Gtk\Align::CENTER);
