@@ -50,11 +50,35 @@ final class Library
 
     public static function describe(string $folder, string $path) : array
     {
-        $title = pathinfo($path, PATHINFO_FILENAME);
-        $album = basename(dirname($path));
-        $artist = dirname($path) === $folder ? 'Local music' : basename(dirname($path, 2));
+        $info = [];
+        if (is_readable($path) && filesize($path) > 0) {
+            try {
+                $reader = new \getID3();
+                $reader->encoding = 'UTF-8';
+                $info = $reader->analyze($path);
+            } catch (\Exception) {
+                // Keep malformed files browsable by filename.
+            }
+        }
+
+        $tags = [];
+        foreach ($info['tags'] ?? [] as $values) {
+            foreach ($values as $key => $items) {
+                $value = $items[0] ?? null;
+                if (is_string($value) && '' !== trim($value)) {
+                    $tags[$key] ??= trim($value);
+                }
+            }
+        }
+
+        $title = $tags['title'] ?? pathinfo($path, PATHINFO_FILENAME);
+        $album = $tags['album'] ?? basename(dirname($path));
+        $artist = $tags['artist'] ?? $tags['album_artist'] ?? (dirname($path) === $folder ? 'Local music' : basename(dirname($path, 2)));
+        $duration = $info['playtime_seconds'] ?? null;
+        $year = (int) substr($tags['year'] ?? $tags['date'] ?? '', 0, 4) ?: null;
+        $track_number = (int) ($tags['track_number'] ?? $tags['track'] ?? 0) ?: null;
         $cover = crc32($album . $artist) & 7;
 
-        return compact('title', 'artist', 'album', 'cover', 'path');
+        return compact('title', 'artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number');
     }
 }

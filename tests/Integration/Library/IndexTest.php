@@ -42,6 +42,25 @@ final class IndexTest extends TestCase
         rmdir($this->dir);
     }
 
+    public function testEmbeddedTagsOverrideFolderNames() : void
+    {
+        $frames = '';
+        foreach (['TIT2' => 'Dream', 'TPE1' => 'Artist', 'TALB' => 'Garden', 'TYER' => '2021', 'TRCK' => '2/3'] as $key => $value) {
+            $frames .= $key . pack('N', strlen($value) + 1) . "\0\0\0" . $value;
+        }
+        $header = "ID3\x03\0\0" . pack('N', strlen($frames));
+        $audio = str_repeat("\xff\xfb\x90\x00" . str_repeat("\0", 413), 20);
+        file_put_contents("$this->dir/music/01.mp3", $header . $frames . $audio);
+        $this->index->refresh();
+        $track = array_values($this->index->tracks())[0];
+        self::assertSame('Dream', $track['title']);
+        self::assertSame('Artist', $track['artist']);
+        self::assertSame('Garden', $track['album']);
+        self::assertSame(2021, $track['year']);
+        self::assertSame(2, $track['track_number']);
+        self::assertGreaterThan(0, $track['duration']);
+    }
+
     public function testIncrementalChangesAndStableIds() : void
     {
         $root = "$this->dir/music";
