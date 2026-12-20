@@ -19,6 +19,8 @@ final class CollectionTest extends TestCase
         self::assertTrue(\Adw\init());
         $tracks = Library::demo();
         $tracks[2]['artist'] = $tracks[1]['artist'] = $tracks[0]['artist'] = $tracks[0]['album'];
+        $tracks[0]['disc_number'] = 2;
+        $tracks[0]['track_number'] = 1;
         $tracks[1]['track_number'] = 10;
         $tracks[2]['track_number'] = 2;
         $noop = static fn () => null;

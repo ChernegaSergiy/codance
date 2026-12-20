@@ -25,9 +25,11 @@ final class Collection
     {
         if (! $isArtist) {
             // Stable sorting keeps the library order for ties and unnumbered songs.
-            usort($ids, fn (int $a, int $b) =>
-                ($this->tracks[$a]['track_number'] ?? PHP_INT_MAX)
-                <=> ($this->tracks[$b]['track_number'] ?? PHP_INT_MAX));
+            $position = fn (int $id) => [
+                $this->tracks[$id]['disc_number'] ?? 1,
+                $this->tracks[$id]['track_number'] ?? PHP_INT_MAX
+            ];
+            usort($ids, static fn (int $a, int $b) => $position($a) <=> $position($b));
         }
 
         $t = $this->tracks[$ids[0]];

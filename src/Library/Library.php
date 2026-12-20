@@ -80,12 +80,13 @@ final class Library
         $artist = $tags['artist'] ?? $tags['album_artist'] ?? (dirname($path) === $folder ? 'Local music' : basename(dirname($path, 2)));
         $duration = $info['playtime_seconds'] ?? null;
         $year = (int) substr($tags['year'] ?? $tags['date'] ?? '', 0, 4) ?: null;
-        $track_number = (int) ($tags['track_number'] ?? $tags['track'] ?? 0) ?: null;
+        $track_number = max(0, (int) ($tags['track_number'] ?? $tags['tracknumber'] ?? $tags['track'] ?? 0)) ?: null;
+        $disc_number = max(0, (int) ($tags['part_of_a_set'] ?? $tags['disc_number'] ?? $tags['discnumber'] ?? $tags['disc'] ?? 0)) ?: null;
         $cover = Artwork::cache($info['comments']['picture'] ?? []);
 
         $fingerprint = Fingerprint::compute($path, $info);
 
-        $track = compact('title', 'artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number', 'fingerprint');
+        $track = compact('title', 'artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number', 'disc_number', 'fingerprint');
         if (null !== $previous && $previous !== $fingerprint && Fingerprint::compute($path, $info, true) === $previous) {
             $track['legacy_fingerprint'] = $previous;
         }

@@ -39,7 +39,7 @@ final class Index
     public function tracks() : array
     {
         $tracks = $this->db->query(<<<'SQL'
-            SELECT t.id, t.title, t.artist, t.album, t.cover, t.path, t.duration, t.year, t.track_number, t.fingerprint, t.legacy_fingerprint
+            SELECT t.id, t.title, t.artist, t.album, t.cover, t.path, t.duration, t.year, t.track_number, t.disc_number, t.fingerprint, t.legacy_fingerprint
             FROM tracks t JOIN sources s ON s.id = t.source_id
             WHERE s.available = 1
             SQL)->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
@@ -164,13 +164,13 @@ final class Index
     private function sync(int $source, array $updates, array $removed) : void
     {
         $save = $this->db->prepare(<<<'SQL'
-            INSERT INTO tracks (id, source_id, device, inode, mtime, size, title, artist, album, cover, path, duration, year, track_number, fingerprint, legacy_fingerprint, ctime)
-            VALUES (:id, :source, :device, :inode, :mtime, :size, :title, :artist, :album, :cover, :path, :duration, :year, :track_number, :fingerprint, :legacy_fingerprint, :ctime)
+            INSERT INTO tracks (id, source_id, device, inode, mtime, size, title, artist, album, cover, path, duration, year, track_number, disc_number, fingerprint, legacy_fingerprint, ctime)
+            VALUES (:id, :source, :device, :inode, :mtime, :size, :title, :artist, :album, :cover, :path, :duration, :year, :track_number, :disc_number, :fingerprint, :legacy_fingerprint, :ctime)
             ON CONFLICT(id) DO UPDATE SET
                 device = excluded.device, inode = excluded.inode, mtime = excluded.mtime, size = excluded.size,
                 title = excluded.title, artist = excluded.artist, album = excluded.album,
                 cover = excluded.cover, path = excluded.path, duration = excluded.duration,
-                year = excluded.year, track_number = excluded.track_number,
+                year = excluded.year, track_number = excluded.track_number, disc_number = excluded.disc_number,
                 legacy_fingerprint = CASE WHEN tracks.fingerprint = excluded.fingerprint
                     THEN tracks.legacy_fingerprint ELSE excluded.legacy_fingerprint END,
                 fingerprint = excluded.fingerprint, ctime = excluded.ctime
