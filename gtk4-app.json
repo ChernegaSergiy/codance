@@ -12,7 +12,7 @@
     "resources": ["resources"],
     "php": {
         "minVersion": "8.1",
-        "extensions": ["ffi", "json", "phar"]
+        "extensions": ["ffi", "json", "phar", "pdo", "pdo_sqlite"]
     },
     "deps": {
         "rpm": [
