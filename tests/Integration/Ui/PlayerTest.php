@@ -180,7 +180,10 @@ final class PlayerTest extends TestCase
     public function testNavigationAndHistory() : void
     {
         $this->withWindow(function ($window) {
-            $player = new Player($window, Library::demo());
+            $tracks = Library::demo();
+            $tracks[2]['album_artist'] = 'Sunroom';
+            $tracks[2]['artist'] = 'Sunroom, Guest';
+            $player = new Player($window, $tracks);
             $window->present();
             $heading = $this->value($player, 'heading');
             $split = $this->value($player, 'split');
@@ -196,8 +199,11 @@ final class PlayerTest extends TestCase
             $buttons['go-previous-symbolic']->emit('clicked');
             self::assertSame('Albums', $heading->getTitle());
 
+            $open->invoke($player, 'Sunroom, Guest', [2], false, true);
+            self::assertSame('Sunroom', $heading->getTitle());
+            self::assertSame('Artist collection · 6 songs', $heading->getSubtitle());
             $split->setCollapsed(true);
-            $open->invoke($player, 'Amber Coast', [0, 1, 2]);
+            $open->invoke($player, 'Amber Coast', [2]);
             self::assertFalse($split->getShowSidebar());
             self::assertSame('Sunroom · 3 songs', $heading->getSubtitle());
             foreach (['Artists', 'Favorites', 'Songs', 'Slow mornings', 'Late nights'] as $page) {

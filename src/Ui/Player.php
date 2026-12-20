@@ -333,6 +333,24 @@ class Player
             return;
         }
 
+        if ($isArtist && $ids) {
+            // Older sessions stored the full credit as a single artist.
+            $first = $this->tracks[$ids[0]];
+            if ($name === $first['artist']) {
+                $name = Library::artists($first)[0];
+            }
+            $ids = Library::artistTracks($this->tracks, $name);
+            if (! $ids) {
+                $name = 'Artists';
+                $ids = null;
+                $isArtist = false;
+            }
+        } elseif ($ids) {
+            $key = Library::albumKey($this->tracks[$ids[0]]);
+            $ids = array_keys(array_filter($this->tracks, fn ($song) => Library::albumKey($song) === $key));
+            $name = $this->tracks[$ids[0]]['album'];
+        }
+
         $location = [$name, $ids, 'isArtist' => $isArtist];
 
         if ($remember && $this->location && $this->location !== $location) {
