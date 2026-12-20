@@ -30,6 +30,15 @@ final class Library
             in_array($artist, self::artists($track), true)));
     }
 
+    public static function albumCredit(array $track, int $count) : string
+    {
+        if (1 === $count && count(self::artists($track)) > 1) {
+            return $track['artist'];
+        }
+
+        return $track['album_artist'] ?? $track['artist'];
+    }
+
     public static function albumKey(array $track) : string
     {
         return serialize([$track['album_artist'] ?? $track['artist'], $track['album']]);

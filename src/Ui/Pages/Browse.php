@@ -54,7 +54,7 @@ final class Browse
             $caption->setXalign(0.5);
             $card->append($caption);
 
-            $subtitle = new EllipsizedLabel('Albums' === $name ? ($t['album_artist'] ?? $t['artist']) : CountFormatter::format(count($group), 'song'), 'dim-label');
+            $subtitle = new EllipsizedLabel('Albums' === $name ? Library::albumCredit($t, count($group)) : CountFormatter::format(count($group), 'song'), 'dim-label');
             $subtitle->setXalign(0.5);
             $card->append($subtitle);
 

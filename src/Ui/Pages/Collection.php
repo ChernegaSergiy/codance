@@ -7,6 +7,7 @@ namespace Codance\Ui\Pages;
 use Adw;
 use Closure;
 use Codance\Library\Artwork;
+use Codance\Library\Library;
 use Codance\Ui\AlbumCover;
 use Codance\Ui\CountFormatter;
 use Codance\Ui\SongList;
@@ -46,7 +47,7 @@ final class Collection
         $meta = new Gtk\Box(Gtk\Orientation::VERTICAL, 12);
         $meta->setHalign(Gtk\Align::CENTER);
         $this->heading->setSubtitle(
-            ($isArtist ? 'Artist collection' : ($t['album_artist'] ?? $t['artist'])) . ' · ' . CountFormatter::format(count($ids), 'song')
+            ($isArtist ? 'Artist collection' : Library::albumCredit($t, count($ids))) . ' · ' . CountFormatter::format(count($ids), 'song')
         );
 
         $actions = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 8);

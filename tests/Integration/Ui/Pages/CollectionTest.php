@@ -19,6 +19,7 @@ final class CollectionTest extends TestCase
         self::assertTrue(\Adw\init());
         $tracks = Library::demo();
         $tracks[2]['album_artist'] = $tracks[1]['artist'] = $tracks[0]['artist'] = $tracks[0]['album'];
+        $tracks[2]['artist'] = 'Amber Coast, Guest';
         $tracks[0]['disc_number'] = 2;
         $tracks[0]['track_number'] = 1;
         $tracks[1]['track_number'] = 10;
@@ -62,6 +63,8 @@ final class CollectionTest extends TestCase
         self::assertEqualsCanonicalizing([0, 1, 2], $selection[1]);
         self::assertNotSame([2, 1, 0], $selection[1]);
 
+        $collection->build(new Gtk\Box(), [2], false);
+        self::assertSame('Amber Coast, Guest · 1 song', $heading->getSubtitle());
         $collection->build(new Gtk\Box(), [0], true);
         self::assertSame('Artist collection · 1 song', $heading->getSubtitle());
     }
