@@ -33,6 +33,7 @@ class Player
 
     private array $history = [];
     private Gtk\Button $back;
+    private Gtk\Button $searchButton;
 
     private Favorites $favorites;
     private Queue $queue;
@@ -51,9 +52,6 @@ class Player
         $this->split = new Adw\OverlaySplitView();
         $this->split->setMinSidebarWidth(210);
         $this->split->setMaxSidebarWidth(220);
-
-        $this->sidebar = new Sidebar($this->open(...));
-        $this->split->setSidebar($this->sidebar->view());
 
         $this->view = new Adw\ToolbarView();
         $header = new Adw\HeaderBar();
@@ -76,7 +74,9 @@ class Player
             'About Codance',
             fn () => (new AboutDialog())->present($this->window)
         ));
-        $header->packEnd(new IconButton('system-search', 'Search', fn () => $this->open('Search')));
+        $this->searchButton = new IconButton('system-search', 'Search', fn () => $this->open('Search'));
+        $header->packEnd($this->searchButton);
+        $this->updateNavigation();
 
         if ($index) {
             $header->packEnd(new IconButton('folder-open', 'Music folders', $this->folders(...)));
@@ -92,6 +92,15 @@ class Player
         $this->setupAudio();
         $window->addBreakpoint($this->compact);
         $this->open('Albums');
+    }
+
+    private function updateNavigation() : void
+    {
+        $this->sidebar = new Sidebar($this->open(...), $this->demo);
+        $this->split->setSidebar($this->sidebar->view());
+        $this->sidebar->view()->content->setSensitive((bool) $this->tracks);
+        $this->searchButton->setVisible((bool) $this->tracks);
+        $this->back->setVisible((bool) $this->tracks);
     }
 
     private function bindTracks(array $tracks) : void
@@ -142,6 +151,7 @@ class Player
         $this->demo = $demo;
         $this->queue = $queue;
         $this->tracks = $tracks;
+        $this->updateNavigation();
         $this->bindTracks($tracks);
         $this->history = [];
         $this->location = [];

@@ -15,7 +15,7 @@ final class Sidebar
     private Gtk\ListBox $list;
     private array $tabs = [];
 
-    public function __construct(private Closure $open)
+    public function __construct(private Closure $open, bool $demo = false)
     {
         $side = new Adw\ToolbarView();
         $bar = new Adw\HeaderBar();
@@ -44,12 +44,15 @@ final class Sidebar
                 'Now playing' => 'media-playback-start',
                 'Favorites' => 'starred',
                 'Play queue' => 'view-list'
-            ],
-            'Playlists' => [
-                'Slow mornings' => 'weather-clear',
-                'Late nights' => 'weather-clear-night'
             ]
         ];
+
+        if ($demo) {
+            $groups['Playlists'] = [
+                'Slow mornings' => 'weather-clear',
+                'Late nights' => 'weather-clear-night'
+            ];
+        }
 
         foreach ($groups as $title => $items) {
             $heading = new EllipsizedLabel($title, 'dim-label');

@@ -78,6 +78,8 @@ final class PlayerTest extends TestCase
                 $window->present();
                 self::assertSame('Music Library', $this->value($player, 'heading')->getTitle());
                 self::assertFalse($this->value($player, 'footer')->getVisible());
+                self::assertFalse($this->value($player, 'searchButton')->getVisible());
+                self::assertArrayNotHasKey('Slow mornings', $this->value($this->value($player, 'sidebar'), 'tabs'));
                 $this->buttons($window)['folder-open-symbolic']->emit('clicked');
                 $rescan = new ReflectionMethod($player, 'rescan');
                 touch("$root/song.mp3");
@@ -102,6 +104,8 @@ final class PlayerTest extends TestCase
                 self::assertFalse($this->value($player, 'footer')->getVisible());
                 (new ReflectionMethod($player, 'replaceTracks'))->invoke($player, Library::demo(), true);
                 self::assertCount(24, $this->value($player, 'tracks'));
+                self::assertTrue($this->value($player, 'searchButton')->getVisible());
+                self::assertArrayHasKey('Slow mornings', $this->value($this->value($player, 'sidebar'), 'tabs'));
                 $window->close();
             } finally {
                 foreach (glob("$root/*") as $file) {
