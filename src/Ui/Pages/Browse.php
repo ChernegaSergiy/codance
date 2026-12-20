@@ -23,8 +23,10 @@ final class Browse
         $groups = [];
 
         foreach ($this->tracks as $id => $t) {
-            $key = 'Albums' === $name ? Library::albumKey($t) : $t['artist'];
-            $groups[$key][] = $id;
+            $keys = 'Albums' === $name ? [Library::albumKey($t)] : Library::artists($t);
+            foreach ($keys as $key) {
+                $groups[$key][] = $id;
+            }
         }
 
         $this->heading->setSubtitle(CountFormatter::format(count($groups), 'Albums' === $name ? 'album' : 'artist')
@@ -39,9 +41,9 @@ final class Browse
         $flow->setColumnSpacing(8);
         $body->append($flow);
 
-        foreach ($groups as $group) {
+        foreach ($groups as $key => $group) {
             $t = $this->tracks[$group[0]];
-            $title = 'Albums' === $name ? $t['album'] : $t['artist'];
+            $title = 'Albums' === $name ? $t['album'] : (string) $key;
 
             $card = new Gtk\Box(Gtk\Orientation::VERTICAL, 4);
             $cover = 'Albums' === $name ? Artwork::forAlbum($this->tracks, $group) : $t['cover'];

@@ -11,6 +11,25 @@ final class Library
         return null === $folder ? self::demo() : self::scan($folder);
     }
 
+    public static function artists(array $track) : array
+    {
+        $credit = $track['artist'];
+        $primary = $track['album_artist'] ?? null;
+        // A comma alone can also be part of a band's name.
+        if (null === $primary || ! str_starts_with($credit, $primary . ', ')) {
+            return [$credit];
+        }
+
+        $guest = trim(substr($credit, strlen($primary) + 2));
+        return '' === $guest || $guest === $primary ? [$primary] : [$primary, $guest];
+    }
+
+    public static function artistTracks(array $tracks, string $artist) : array
+    {
+        return array_keys(array_filter($tracks, static fn ($track) =>
+            in_array($artist, self::artists($track), true)));
+    }
+
     public static function albumKey(array $track) : string
     {
         return serialize([$track['album_artist'] ?? $track['artist'], $track['album']]);

@@ -104,11 +104,19 @@ final class SongList
     public function showCollection(int $id, bool $artist) : void
     {
         $track = $this->tracks[$id];
-        $key = $artist ? null : Library::albumKey($track);
-        $matches = array_filter($this->tracks, fn ($song) => $artist
-            ? $song['artist'] === $track['artist']
-            : Library::albumKey($song) === $key);
-        ($this->open)($track[$artist ? 'artist' : 'album'], array_keys($matches), true, $artist);
+        if ($artist) {
+            $this->showArtist(Library::artists($track)[0]);
+            return;
+        }
+
+        $key = Library::albumKey($track);
+        $matches = array_filter($this->tracks, fn ($song) => Library::albumKey($song) === $key);
+        ($this->open)($track['album'], array_keys($matches), true, false);
+    }
+
+    private function showArtist(string $name) : void
+    {
+        ($this->open)($name, Library::artistTracks($this->tracks, $name), true, true);
     }
 
     private function songMenu(int $id) : Gtk\MenuButton
@@ -139,8 +147,12 @@ final class SongList
                 }
             },
             'Show album' => fn () => $this->showCollection($id, false),
-            'Show artist' => fn () => $this->showCollection($id, true),
         ];
+        $artists = Library::artists($this->tracks[$id]);
+        foreach ($artists as $artist) {
+            $label = count($artists) > 1 ? 'Show ' . $artist : 'Show artist';
+            $actions[$label] = fn () => $this->showArtist($artist);
+        }
 
         if (($this->page)() === 'Play queue' && $id !== $this->queue->current()) {
             $actions['Remove from queue'] = function () use ($id) {
