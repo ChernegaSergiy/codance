@@ -194,6 +194,12 @@ class Player
                 int g_source_remove(unsigned int);
                 C, 'libglib-2.0.so.0');
             $this->scan = new ScanProcess($this->index, $folder);
+            if (! $this->tracks) {
+                $this->view->setContent(new Adw\StatusPage([
+                    'title' => 'Looking for music…',
+                    'icon-name' => 'folder-music-symbolic'
+                ]));
+            }
             $this->scanBanner->setTitle('Scanning music folders…');
             $this->scanBanner->setRevealed(true);
             $this->scanCallback = $this->pollScan(...);
@@ -211,6 +217,9 @@ class Player
             $this->scanTimer = 0;
         }
         $this->resumeAfterScan = false;
+        if ($this->scan && ! $this->tracks) {
+            $this->emptyLibrary();
+        }
         $this->scan?->cancel();
         $this->scan = null;
         $this->scanBanner->setRevealed(false);

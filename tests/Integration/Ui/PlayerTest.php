@@ -133,7 +133,9 @@ final class PlayerTest extends TestCase
                     self::assertFalse($banner->getRevealed());
                 };
                 $player->rescan();
+                self::assertSame('Looking for music…', $this->value($player, 'view')->content->title);
                 $this->value($player, 'scanBanner')->emit('button-clicked');
+                self::assertSame('No Music Yet', $this->value($player, 'view')->content->title);
                 self::assertNull($this->value($player, 'scan'));
                 touch("$root/song.mp3");
                 $rescan();
