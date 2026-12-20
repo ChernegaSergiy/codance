@@ -12,7 +12,7 @@ use Throwable;
 
 final class LibraryDialog extends Adw\PreferencesDialog
 {
-    public function __construct(private Sources $sources, private Closure $refresh)
+    public function __construct(private Sources $sources, private Closure $refresh, ?Gtk\Window $parent = null)
     {
         parent::__construct();
         $this->setSearchEnabled(false);
@@ -37,6 +37,28 @@ final class LibraryDialog extends Adw\PreferencesDialog
             $remove->setValign(Gtk\Align::CENTER);
             $row->addSuffix($remove);
             $group->add($row);
+        }
+
+        if (class_exists(Gtk\FileDialog::class)) {
+            $choose = new Adw\ActionRow();
+            $choose->setTitle('Choose a music folder…');
+            $choose->addPrefix(new Gtk\Image('folder-open-symbolic'));
+            $choose->setActivatable(true);
+            $choose->connect('activated', function () use ($parent) {
+                $picker = new Gtk\FileDialog(['title' => 'Choose a music folder', 'modal' => true]);
+                $picker->setAcceptLabel('Add');
+                $picker->selectFolder($parent, function ($dialog, $result) {
+                    try {
+                        $path = $dialog->selectFolderFinish($result);
+                        if (null !== $path) {
+                            $this->apply(fn () => $this->sources->add($path));
+                        }
+                    } catch (Throwable $error) {
+                        $this->addToast(new Adw\Toast($error->getMessage()));
+                    }
+                });
+            });
+            $group->add($choose);
         }
 
         $entry = new Adw\EntryRow();

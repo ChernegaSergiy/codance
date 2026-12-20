@@ -42,6 +42,8 @@ final class LibraryDialogTest extends TestCase
         try {
             $dialog = new LibraryDialog($sources, $refresh);
             $dialog->present($window);
+            $picker = $this->find($dialog->getVisiblePage(), Adw\ActionRow::class, 'title', 'Choose a music folder…');
+            self::assertSame(class_exists(Gtk\FileDialog::class), null !== $picker);
             $scan = $this->find($dialog->getVisiblePage(), Gtk\Button::class, 'label', 'Rescan Library');
             self::assertSame(Gtk\Align::CENTER, $scan->halign);
             self::assertGreaterThan(0, $scan->margin_top);

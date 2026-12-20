@@ -176,7 +176,7 @@ class Player
 
     private function folders() : void
     {
-        (new LibraryDialog($this->index->sources, $this->rescan(...)))->present($this->window);
+        (new LibraryDialog($this->index->sources, $this->rescan(...), $this->window))->present($this->window);
     }
 
     private Adw\Banner $scanBanner;
