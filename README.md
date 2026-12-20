@@ -130,7 +130,7 @@ Codance reopens your last library screen with the saved queue, track, volume and
 
 Codance saves changes to playback controls and the queue immediately, records a checkpoint about every five seconds during playback and saves again when you close the window. After an unexpected exit, the latest checkpoint is used.
 
-The scanner checks the saved track’s media fingerprint. Editing an MP3’s ID3 tags preserves the position. A different fingerprint or a position beyond the duration resets playback to the beginning. If the duration remains unknown after five seconds, playback starts from the beginning. Deleted songs are skipped. Tracks on temporarily unavailable drives return to the queue after the drive is reconnected and the library is rescanned.
+The scanner checks the saved track’s media fingerprint. Editing tags without changing the encoded audio preserves the position for MP3, FLAC, M4A (AAC), Ogg Vorbis, Opus and PCM WAV. Re-encoding the same recording can change its fingerprint. A different fingerprint or a position beyond the duration resets playback to the beginning. If the duration remains unknown after five seconds, playback starts from the beginning. Deleted songs are skipped. Tracks on temporarily unavailable drives return to the queue after the drive is reconnected and the library is rescanned.
 
 Demo audio is generated on first play and cached in `$XDG_CACHE_HOME/codance/demo/` (normally `~/.cache/codance/demo/`). Music files stay untouched.
 
@@ -156,7 +156,7 @@ composer test:unit
 
 ### Integration Tests
 
-The integration suite requires PHP CLI with PCNTL and FFI, php-gtk4, GStreamer with playbin and WAV support, FFmpeg for generating media fixtures, and a display. The audio tests use temporary files and silent PCM samples.
+The integration suite requires PHP CLI with PCNTL and FFI, php-gtk4, GStreamer with playbin and WAV support, FFmpeg for generating media fixtures, and a display. The tests generate temporary audio files, compare fingerprints after tag edits and audio replacement, and use silent PCM samples for playback.
 
 ```sh
 composer test:integration
