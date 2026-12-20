@@ -68,7 +68,7 @@ composer install
 
 ## Packaging
 
-Use a separate checkout of [php-gtk4-builder](https://github.com/ChernegaSergiy/php-gtk4-builder) at [bd496c9](https://github.com/ChernegaSergiy/php-gtk4-builder/commit/bd496c98da80e0a7857f54b660eefb74cdd023a7) or later. Install its dependencies and put its `bin/` directory on your `PATH`. Build from a clean Codance checkout so the packages include only production dependencies.
+Clone the `main` branch of [php-gtk4-builder](https://github.com/ChernegaSergiy/php-gtk4-builder) into a separate directory. Install its dependencies and put its `bin/` directory on your `PATH`. Build from a clean Codance checkout so the packages include only production dependencies.
 
 ```sh
 composer install --no-dev
