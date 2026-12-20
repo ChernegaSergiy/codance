@@ -103,6 +103,16 @@ final class AudioTest extends TestCase
             self::assertFalse($audio->loaded());
             self::assertNull($error);
 
+            $audio->start($file, 1.5);
+            self::assertSame(1.5, $audio->elapsed);
+            $this->waitUntil(static fn () => $audio->length > 0);
+            $this->waitUntil(static fn () => $audio->elapsed > 1.5);
+            self::assertLessThan(3.0, $audio->elapsed);
+            $audio->start($file, 10.0);
+            $this->waitUntil(static fn () => $audio->length > 0);
+            self::assertSame(0.0, $audio->elapsed);
+            $audio->stop();
+
             file_put_contents($file, 'invalid audio');
             $audio->start($file);
             $this->waitUntil(static function () use (&$error) {

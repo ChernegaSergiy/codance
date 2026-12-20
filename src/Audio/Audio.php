@@ -19,6 +19,7 @@ final class Audio
     public bool $playing = false;
     public float $elapsed = 0;
     public float $length = 0;
+    private ?float $pendingSeek = null;
     private float $volume = 0.65;
 
     public function __construct()
@@ -53,7 +54,7 @@ final class Audio
                     $out = $this->gst->new('int64_t');
 
                     // GST_FORMAT_TIME uses nanoseconds. Poll on the GTK main thread.
-                    if ($this->gst->gst_element_query_position($this->pipeline, 3, FFI::addr($out))) {
+                    if (null === $this->pendingSeek && $this->gst->gst_element_query_position($this->pipeline, 3, FFI::addr($out))) {
                         $this->elapsed = $out->cdata / 1e9;
                     }
 
@@ -62,6 +63,17 @@ final class Audio
                         && $out->cdata > 0
                     ) {
                         $this->length = $out->cdata / 1e9;
+                        if (null !== $this->pendingSeek) {
+                            $target = $this->pendingSeek;
+                            $this->pendingSeek = null;
+                            $this->elapsed = 0;
+                            if ($target < $this->length) {
+                                $this->seek($target);
+                            }
+                            if ($this->playing && ! $this->gst->gst_element_set_state($this->pipeline, 4)) {
+                                throw new RuntimeException('Could not resume audio output');
+                            }
+                        }
                     }
 
                     $msg = $this->gst->gst_bus_pop_filtered($this->bus, 3); // EOS | ERROR
@@ -93,7 +105,7 @@ final class Audio
         $this->timer = $this->gst->g_timeout_add(350, $this->callback, null);
     }
 
-    public function start(string $file) : void
+    public function start(string $file, float $resume = 0.0) : void
     {
         $this->stop();
 
@@ -108,12 +120,27 @@ final class Audio
         $this->gst->g_object_set($this->pipeline, 'uri', $uri, null);
 
         $this->volume($this->volume);
-        $this->toggle();
+        if ($resume > 0) {
+            // Preroll in PAUSED so the beginning is never audible before the seek.
+            $this->pendingSeek = $this->elapsed = $resume;
+            $this->playing = true;
+            if (! $this->gst->gst_element_set_state($this->pipeline, 3)) {
+                $this->stop();
+                throw new RuntimeException('Could not prepare audio output');
+            }
+        } else {
+            $this->toggle();
+        }
     }
 
     public function toggle() : void
     {
         if (! $this->pipeline) {
+            return;
+        }
+
+        if (null !== $this->pendingSeek) {
+            $this->playing = ! $this->playing;
             return;
         }
 
@@ -161,6 +188,7 @@ final class Audio
             $this->pipeline = null;
         }
 
+        $this->pendingSeek = null;
         $this->playing = false;
         $this->elapsed = $this->length = 0;
     }
