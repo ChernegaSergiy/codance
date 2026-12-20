@@ -23,6 +23,13 @@ final class Collection
 
     public function build(Gtk\Box $body, array $ids, bool $isArtist) : void
     {
+        if (! $isArtist) {
+            // Stable sorting keeps the library order for ties and unnumbered songs.
+            usort($ids, fn (int $a, int $b) =>
+                ($this->tracks[$a]['track_number'] ?? PHP_INT_MAX)
+                <=> ($this->tracks[$b]['track_number'] ?? PHP_INT_MAX));
+        }
+
         $t = $this->tracks[$ids[0]];
 
         $summary = new Gtk\Box(Gtk\Orientation::VERTICAL, 12);
