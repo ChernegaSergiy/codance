@@ -77,7 +77,7 @@ final class IndexTest extends TestCase
     public function testEmbeddedTagsOverrideFolderNames() : void
     {
         $frames = '';
-        foreach (['TIT2' => 'Dream', 'TPE1' => 'Artist', 'TALB' => 'Garden', 'TYER' => '2021', 'TRCK' => '2/3', 'TPOS' => '1/2'] as $key => $value) {
+        foreach (['TIT2' => 'Dream', 'TPE1' => 'Artist', 'TPE2' => 'Band', 'TALB' => 'Garden', 'TYER' => '2021', 'TRCK' => '2/3', 'TPOS' => '1/2'] as $key => $value) {
             $frames .= $key . pack('N', strlen($value) + 1) . "\0\0\0" . $value;
         }
         $header = "ID3\x03\0\0" . pack('N', strlen($frames));
@@ -87,6 +87,7 @@ final class IndexTest extends TestCase
         $track = array_values($this->index->tracks())[0];
         self::assertSame('Dream', $track['title']);
         self::assertSame('Artist', $track['artist']);
+        self::assertSame('Band', $track['album_artist']);
         self::assertSame('Garden', $track['album']);
         self::assertSame(2021, $track['year']);
         self::assertSame(2, $track['track_number']);

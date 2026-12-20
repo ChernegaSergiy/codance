@@ -77,7 +77,9 @@ final class Library
 
         $title = $tags['title'] ?? pathinfo($path, PATHINFO_FILENAME);
         $album = $tags['album'] ?? basename(dirname($path));
-        $artist = $tags['artist'] ?? $tags['album_artist'] ?? (dirname($path) === $folder ? 'Local music' : basename(dirname($path, 2)));
+        // getID3 exposes ID3v2 TPE2 as band.
+        $album_artist = $tags['album_artist'] ?? $tags['albumartist'] ?? $tags['album artist'] ?? $tags['band'] ?? null;
+        $artist = $tags['artist'] ?? $album_artist ?? (dirname($path) === $folder ? 'Local music' : basename(dirname($path, 2)));
         $duration = $info['playtime_seconds'] ?? null;
         $year = (int) substr($tags['year'] ?? $tags['date'] ?? '', 0, 4) ?: null;
         $track_number = max(0, (int) ($tags['track_number'] ?? $tags['tracknumber'] ?? $tags['track'] ?? 0)) ?: null;
@@ -86,7 +88,7 @@ final class Library
 
         $fingerprint = Fingerprint::compute($path, $info);
 
-        $track = compact('title', 'artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number', 'disc_number', 'fingerprint');
+        $track = compact('title', 'artist', 'album_artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number', 'disc_number', 'fingerprint');
         if (null !== $previous && $previous !== $fingerprint && Fingerprint::compute($path, $info, true) === $previous) {
             $track['legacy_fingerprint'] = $previous;
         }
