@@ -26,9 +26,10 @@ final class Session
         $this->offline = $this->db->query(<<<'SQL'
             SELECT t.id FROM tracks t JOIN sources s ON t.source_id = s.id WHERE s.available = 0
             SQL)->fetchAll(PDO::FETCH_COLUMN);
+        $this->offline = array_fill_keys($this->offline, true);
         $ids = $this->state['queue'] ?? [];
         $current = $this->state['current'] ?? 0;
-        $this->waiting = in_array($current, $this->offline, true);
+        $this->waiting = isset($this->offline[$current]);
         $available = $this->library = array_keys($tracks);
         $queue = array_values(array_intersect($ids, $available));
         if (! $queue || ($this->state['wholeLibrary'] ?? false)) {
@@ -79,12 +80,17 @@ final class Session
         }
 
         if ($track && (! $this->waiting || $queue->ids() !== $this->visible)) {
-            $ids = $queue->ids();
-            foreach ($this->state['queue'] ?? [] as $position => $id) {
-                if (in_array($id, $this->offline, true)) {
-                    array_splice($ids, $position, 0, [$id]);
+            $visible = $queue->ids();
+            $ids = [];
+            $next = 0;
+            foreach ($this->state['queue'] ?? [] as $id) {
+                if (isset($this->offline[$id])) {
+                    $ids[] = $id;
+                } elseif (isset($visible[$next])) {
+                    $ids[] = $visible[$next++];
                 }
             }
+            $ids = array_merge($ids, array_slice($visible, $next));
             $state['queue'] = $ids;
             if (! $this->offline || $queue->ids() !== $this->visible) {
                 $state['wholeLibrary'] = $queue->ids() === $this->library;

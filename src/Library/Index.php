@@ -121,6 +121,10 @@ final class Index
             $moves[$row['device']][$row['inode']][] = $row['id'];
         }
 
+        // File timestamps can have one-second precision. Recheck the resume target
+        // even when an in-place edit kept its byte count and timestamps.
+        $saved = $this->db->query("SELECT value FROM preferences WHERE key = 'playback'")->fetchColumn();
+        $resumeId = json_decode((string) $saved, true)['current'] ?? null;
         $updates = [];
         $done = 0;
         $siblings = [];
@@ -133,7 +137,7 @@ final class Index
             }
             $id = $old[$path]['id'] ?? null;
             $cover = $old[$path]['cover'] ?? null;
-            if (null !== $id && $old[$path] === ['cover' => $cover, 'id' => $id] + $stat
+            if (null !== $id && $id !== $resumeId && $old[$path] === ['cover' => $cover, 'id' => $id] + $stat
                 && ($cover === $siblings[$dir] || (null !== $cover && dirname($cover) !== $dir && is_readable($cover)))) {
                 continue;
             }
