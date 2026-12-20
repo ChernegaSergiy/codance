@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Codance\Storage;
+
+use PDO;
+use RuntimeException;
+
+final class Database
+{
+    public static function open(?string $directory = null) : PDO
+    {
+        $directory ??= Directories::data();
+        if (! is_dir($directory) && ! @mkdir($directory, 0700, true) && ! is_dir($directory)) {
+            throw new RuntimeException('Cannot create the library directory.');
+        }
+
+        $db = new PDO('sqlite:' . $directory . '/library.sqlite', null, null, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+        ]);
+        $db->exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL');
+        $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
+        if ($version > 1) {
+            throw new RuntimeException('This library requires a newer version of Codance.');
+        }
+
+        if (0 === $version) {
+            $db->exec(<<<'SQL'
+                BEGIN IMMEDIATE;
+                CREATE TABLE IF NOT EXISTS sources (
+                    id INTEGER PRIMARY KEY,
+                    path TEXT NOT NULL UNIQUE,
+                    available INTEGER NOT NULL DEFAULT 1
+                );
+                CREATE TABLE IF NOT EXISTS tracks (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+                    path TEXT NOT NULL UNIQUE,
+                    device INTEGER NOT NULL,
+                    inode INTEGER NOT NULL,
+                    mtime INTEGER NOT NULL,
+                    size INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    artist TEXT NOT NULL,
+                    album TEXT NOT NULL,
+                    cover INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS tracks_source ON tracks(source_id);
+                PRAGMA user_version=1;
+                COMMIT;
+                SQL);
+        }
+
+        return $db;
+    }
+}
