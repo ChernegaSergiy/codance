@@ -572,7 +572,9 @@ class Player
         }
 
         match ($action) {
-            'previous' => $this->move(-1),
+            'previous' => ($this->audio?->elapsed ?? $this->resume) >= 3
+                ? $this->command('seek', 0.0)
+                : $this->move(-1),
             'next' => $this->move(1),
             'toggle' => $this->toggle(),
             'rewind' => $this->audio?->seek(-10),

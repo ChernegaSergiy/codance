@@ -250,6 +250,7 @@ final class PlayerTest extends TestCase
                 if ('missing' === $file) {
                     throw new RuntimeException('Missing track');
                 }
+                $this->elapsed = 0;
                 $this->starts[] = $file;
                 $this->playing = true;
             }
@@ -309,6 +310,9 @@ final class PlayerTest extends TestCase
             self::assertSame(0.0, $audio->elapsed);
             $command->invoke($player, 'seek', 0.5);
             self::assertSame(60.0, $audio->elapsed);
+            $command->invoke($player, 'previous');
+            self::assertSame(0.0, $audio->elapsed);
+            self::assertSame(['first'], $audio->starts);
 
             $command->invoke($player, 'details');
             self::assertFalse($this->value($player, 'footer')->getVisible());
