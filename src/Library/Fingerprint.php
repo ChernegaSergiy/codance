@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Codance\Library;
+
+final class Fingerprint
+{
+    public static function compute(string $path, array $info) : ?string
+    {
+        // Hash the media range reported by getID3, excluding leading and trailing tags.
+        $start = (int) ($info['avdataoffset'] ?? 0);
+        $end = (int) ($info['avdataend'] ?? @filesize($path));
+        if ($start < 0 || $end <= $start || ! ($stream = @fopen($path, 'rb'))) {
+            return null;
+        }
+        try {
+            if ('mp3' === ($info['fileformat'] ?? null)) {
+                $start += self::seekHeaderSize($stream, $start);
+            }
+            if ($start >= $end) {
+                return null;
+            }
+            $hash = hash_init('sha256');
+            if (0 !== fseek($stream, $start) || hash_update_stream($hash, $stream, $end - $start) !== $end - $start) {
+                return null;
+            }
+
+            return hash_final($hash);
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    private static function seekHeaderSize($stream, int $start) : int
+    {
+        // Remuxing can rebuild the first MP3 frame (Xing or Info seek table).
+        if (0 !== fseek($stream, $start)) {
+            return 0;
+        }
+        $bytes = fread($stream, 42);
+        if (strlen($bytes) < 42 || 0xff !== ord($bytes[0])) {
+            return 0;
+        }
+        $version = (ord($bytes[1]) >> 3) & 3;
+        $mono = (ord($bytes[3]) >> 6) === 3;
+        $offset = 4 + (3 === $version ? ($mono ? 17 : 32) : ($mono ? 9 : 17));
+        if (! in_array(substr($bytes, $offset, 4), ['Xing', 'Info'], true)) {
+            return 0;
+        }
+
+        $rates = 3 === $version
+            ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
+            : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+        $header = ord($bytes[2]);
+        $rate = $rates[$header >> 4] ?? 0;
+        $sampleRate = [44100, 48000, 32000][($header >> 2) & 3] ?? 0;
+        if (! $rate || ! $sampleRate || 1 === $version) {
+            return 0;
+        }
+
+        $factor = 0 === $version ? 288000 : 144000;
+
+        return intdiv($factor * $rate, $sampleRate) + (($header >> 1) & 1);
+    }
+}

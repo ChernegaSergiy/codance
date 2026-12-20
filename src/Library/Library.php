@@ -83,28 +83,8 @@ final class Library
         $track_number = (int) ($tags['track_number'] ?? $tags['track'] ?? 0) ?: null;
         $cover = Artwork::cache($info['comments']['picture'] ?? []);
 
-        $fingerprint = self::fingerprint($path, $info);
+        $fingerprint = Fingerprint::compute($path, $info);
 
         return compact('title', 'artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number', 'fingerprint');
-    }
-
-    private static function fingerprint(string $path, array $info) : ?string
-    {
-        // Hash the media range reported by getID3, excluding leading and trailing tags.
-        $start = (int) ($info['avdataoffset'] ?? 0);
-        $end = (int) ($info['avdataend'] ?? @filesize($path));
-        if ($start < 0 || $end <= $start || ! ($stream = @fopen($path, 'rb'))) {
-            return null;
-        }
-        try {
-            $hash = hash_init('sha256');
-            if (0 !== fseek($stream, $start) || hash_update_stream($hash, $stream, $end - $start) !== $end - $start) {
-                return null;
-            }
-
-            return hash_final($hash);
-        } finally {
-            fclose($stream);
-        }
     }
 }

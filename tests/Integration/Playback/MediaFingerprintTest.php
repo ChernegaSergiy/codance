@@ -14,6 +14,7 @@ final class MediaFingerprintTest extends TestCase
 {
     public static function formats() : iterable
     {
+        yield 'MP3' => ['mp3', 'libmp3lame'];
         yield 'FLAC' => ['flac', 'flac'];
         yield 'WAV' => ['wav', 'pcm_s16le'];
     }
