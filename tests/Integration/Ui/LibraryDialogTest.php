@@ -42,8 +42,9 @@ final class LibraryDialogTest extends TestCase
         try {
             $dialog = new LibraryDialog($sources, $refresh);
             $dialog->present($window);
-            self::assertSame('Music Library', $dialog->getTitle());
-            self::assertNull($this->find($dialog->getVisiblePage(), Gtk\Button::class, 'icon_name', 'view-refresh-symbolic'));
+            $scan = $this->find($dialog->getVisiblePage(), Gtk\Button::class, 'label', 'Rescan Library');
+            self::assertSame(Gtk\Align::CENTER, $scan->halign);
+            self::assertGreaterThan(0, $scan->margin_top);
             $entry = $this->find($dialog->getVisiblePage(), Adw\EntryRow::class, 'title', 'Folder path');
             self::assertNotNull($entry);
             $entry->setText(__FILE__);
@@ -54,14 +55,14 @@ final class LibraryDialogTest extends TestCase
             self::assertSame(__DIR__, $sources->all()[0]['path']);
             $dialog = new LibraryDialog($sources, $refresh);
             $dialog->present($window);
-            $row = $this->find($dialog->getVisiblePage(), Adw\ActionRow::class, 'title', basename(__DIR__));
-            self::assertSame(__DIR__, $row->subtitle);
-            $this->find($dialog->getVisiblePage(), Gtk\Button::class, 'icon_name', 'view-refresh-symbolic')->emit('clicked');
+            $row = $this->find($dialog->getVisiblePage(), Adw\ActionRow::class, 'title', __DIR__);
+            self::assertSame('Available', $row->subtitle);
+            $this->find($dialog->getVisiblePage(), Gtk\Button::class, 'label', 'Rescan Library')->emit('clicked');
             $db->exec('UPDATE sources SET available = 0');
             $dialog = new LibraryDialog($sources, $refresh);
             $dialog->present($window);
-            $row = $this->find($dialog->getVisiblePage(), Adw\ActionRow::class, 'title', basename(__DIR__));
-            self::assertSame('Unavailable · ' . __DIR__, $row->subtitle);
+            $row = $this->find($dialog->getVisiblePage(), Adw\ActionRow::class, 'title', __DIR__);
+            self::assertSame('Unavailable', $row->subtitle);
             $this->find($dialog->getVisiblePage(), Gtk\Button::class, 'icon_name', 'list-remove-symbolic')->emit('clicked');
             self::assertSame(3, $count);
             self::assertSame([], $sources->all());
