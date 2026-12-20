@@ -42,6 +42,38 @@ final class IndexTest extends TestCase
         rmdir($this->dir);
     }
 
+    public function testFavoritesSurviveRestartRenameAndOfflineFolders() : void
+    {
+        $root = "$this->dir/music";
+        touch("$root/20.wav");
+        $this->index->refresh();
+        $ids = array_keys($this->index->tracks());
+        $favorites = $this->index->favorites();
+        $favorites->set($ids[1], true);
+        $favorites->set($ids[0], true);
+
+        unset($favorites, $this->index, $this->db);
+        $this->db = Database::open($this->dir);
+        $this->index = new Index($this->db);
+        self::assertSame(array_reverse($ids), $this->index->favorites()->among($ids));
+
+        rename($root, "$root-offline");
+        try {
+            $this->index->refresh();
+            self::assertSame([], $this->index->tracks());
+        } finally {
+            rename("$root-offline", $root);
+        }
+        rename("$root/10.wav", "$root/30.wav");
+        $this->index->refresh();
+        self::assertSame(array_reverse($ids), $this->index->favorites()->among(array_keys($this->index->tracks())));
+        $this->index->favorites()->set($ids[1], false);
+        self::assertSame([$ids[0]], $this->index->favorites()->among($ids));
+        unlink("$root/30.wav");
+        $this->index->refresh();
+        self::assertSame([], $this->index->favorites()->among($ids));
+    }
+
     public function testEmbeddedTagsOverrideFolderNames() : void
     {
         $frames = '';

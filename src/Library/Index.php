@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Codance\Library;
 
+use Codance\Playback\Favorites;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -15,6 +16,11 @@ final class Index
     public function __construct(private PDO $db)
     {
         $this->sources = new Sources($db);
+    }
+
+    public function favorites() : Favorites
+    {
+        return new Favorites(db: $this->db);
     }
 
     /** @return array<int, array> Playable tracks keyed by permanent database ID. */

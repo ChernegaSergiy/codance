@@ -47,7 +47,7 @@ class Player
     ) {
         $this->demo = $tracks && null === reset($tracks)['path'];
         $this->queue = new Queue(array_keys($tracks));
-        $this->favorites = new Favorites($this->demo ? [0, 4, 6, 12, 19] : []);
+        $this->favorites = $this->demo ? new Favorites([0, 4, 6, 12, 19]) : ($index?->favorites() ?? new Favorites());
 
         $this->split = new Adw\OverlaySplitView();
         $this->split->setMinSidebarWidth(210);
@@ -145,7 +145,9 @@ class Player
         } else {
             $this->audio?->stop();
         }
-        if ($this->demo !== $demo) {
+        if (! $demo && $this->index) {
+            $this->favorites = $this->index->favorites();
+        } elseif ($this->demo !== $demo) {
             $this->favorites = new Favorites();
         }
         $this->demo = $demo;
