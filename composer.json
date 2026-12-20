@@ -16,7 +16,7 @@
         "james-heinrich/getid3": "^1.9"
     },
     "suggest": {
-        "ext-ffi": "Enables audio playback through GStreamer.",
+        "ext-ffi": "Enables GLib timers for background scans and audio playback through GStreamer.",
         "ext-mbstring": "Improves case-insensitive search for non-ASCII names."
     },
     "autoload": {

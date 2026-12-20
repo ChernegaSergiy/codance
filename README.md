@@ -32,7 +32,7 @@ A small desktop music player built with PHP, GTK 4 and libadwaita. Browse a loca
 
 ## Run
 
-Codance requires Linux, PHP CLI 8.1 or later with PDO SQLite, [Composer](https://getcomposer.org/) and [php-gtk4](https://github.com/ChernegaSergiy/php-gtk4) 0.2.0 or later built with GTK 4.10+ and libadwaita 1.5+. For audio, enable PHP FFI for the CLI and install GStreamer with playbin, an audio sink and the codecs for your files. PHP mbstring improves case-insensitive search for non-ASCII names.
+Codance requires Linux, PHP CLI 8.1 or later with PDO SQLite, [Composer](https://getcomposer.org/) and [php-gtk4](https://github.com/ChernegaSergiy/php-gtk4) 0.2.0 or later built with GTK 4.10+ and libadwaita 1.5+. Enable PHP FFI for GLib timers and audio playback in the CLI. Background scanning also needs `proc_open`. For audio, install GStreamer with playbin, an audio sink and the codecs for your files. PHP mbstring improves case-insensitive search for non-ASCII names.
 
 On Fedora, install the FFI extension with `sudo dnf install php-ffi`. Run `php --ri ffi` to verify that the CLI used by `./codance` loads it.
 
@@ -75,7 +75,7 @@ On first launch, Codance looks for the Music folder configured in your desktopâ€
 
 Open **Music folders** in the header bar, enter a folder path and press Enter or click the apply button. Choose separate folders that do not contain one another. Removing a folder removes its entries from the library and leaves the files on disk. The Flatpak can read the Music directory by default. Additional folders must be accessible inside the sandbox.
 
-Codance checks your folders at startup and when you choose **Rescan Library**. It skips hidden files, hidden directories and symbolic links inside each folder. Unavailable folders keep their index entries. Reconnect the drive and rescan to make the songs available again. Scanning runs synchronously, so large collections may take time to open.
+Codance checks your folders at startup and when you choose **Rescan Library**. It skips hidden files, hidden directories and symbolic links inside each folder. Unavailable folders keep their index entries. Reconnect the drive and rescan to make the songs available again. The window opens with your saved library while a separate PHP process scans for changes. A banner shows progress. Choose **Cancel** to stop the scan and keep the last completed index. Changes to the list of music folders take effect independently of scanning.
 
 The index lives in `$XDG_DATA_HOME/codance/library.sqlite` (normally `~/.local/share/codance/library.sqlite`). Passing a folder on the command line or using `--demo` leaves your saved music folders unchanged.
 
