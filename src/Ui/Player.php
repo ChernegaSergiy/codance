@@ -170,7 +170,7 @@ class Player
         );
 
         $this->browse = new Browse($tracks, $this->heading, $this->open(...));
-        $this->search = new Search($tracks, $this->songs);
+        $this->search = new Search($tracks, $this->songs, $this->search->query ?? '');
         $this->collection = new Collection($tracks, $this->heading, $this->songs, $this->select(...));
     }
 

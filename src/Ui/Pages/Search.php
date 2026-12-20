@@ -10,7 +10,7 @@ use Gtk;
 /** Live search over titles, artists and albums. */
 final class Search
 {
-    public function __construct(private array $tracks, private SongList $songs) {}
+    public function __construct(private array $tracks, private SongList $songs, public string $query = '') {}
 
     public function build(Gtk\Box $body) : void
     {
@@ -21,20 +21,26 @@ final class Search
         $results = new Gtk\Box(Gtk\Orientation::VERTICAL);
         $body->append($results);
 
-        $entry->connect('search-changed', function ($entry) use ($results) {
+        $entry->setText($this->query);
+        $render = function ($entry) use ($results) {
             while ($child = $results->getFirstChild()) {
                 $results->remove($child);
             }
 
-            $q = trim($entry->getText());
+            $this->query = $entry->getText();
+            $q = trim($this->query);
             $find = function_exists('mb_stripos') ? 'mb_stripos' : 'stripos';
             $matches = array_filter($this->tracks, fn ($t) =>
                 false !== $find($t['title'] . ' ' . $t['artist'] . ' ' . $t['album'], $q));
 
+            if (! $matches && '' !== $q) {
+                $results->append(new \Adw\StatusPage(['title' => 'No Results Found', 'icon-name' => 'system-search-symbolic']));
+                return;
+            }
             $this->songs->append($results, array_keys($matches));
-        });
-
-        $this->songs->append($results, array_keys($this->tracks));
+        };
+        $entry->connect('search-changed', $render);
+        $render($entry);
         $entry->grabFocus();
     }
 }

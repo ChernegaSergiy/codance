@@ -31,7 +31,8 @@ final class SearchTest extends TestCase
         );
 
         $body = new Gtk\Box();
-        (new Search($tracks, $songs))->build($body);
+        $search = new Search($tracks, $songs);
+        $search->build($body);
         $entry = $body->getFirstChild();
         $results = $entry->getNextSibling();
 
@@ -45,6 +46,12 @@ final class SearchTest extends TestCase
             self::assertSame($expected, $rows, $query);
         }
 
+        $entry->setText('Tidal Glass');
+        $entry->emit('search-changed');
+        $returned = new Gtk\Box();
+        $search->build($returned);
+        self::assertSame('Tidal Glass', $returned->getFirstChild()->getText());
+        self::assertNull($returned->getFirstChild()->getNextSibling()->getFirstChild()->getFirstChild()->getNextSibling());
         $entry->setText('No matching track');
         $entry->emit('search-changed');
         self::assertInstanceOf(\Adw\StatusPage::class, $results->getFirstChild());
