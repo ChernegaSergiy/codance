@@ -42,14 +42,10 @@ try {
         if ($argument === '' || !is_dir($argument)) {
             throw new InvalidArgumentException('Choose a music directory.');
         }
-        $tracks = Library::scan($argument);
-        if (!$tracks) {
-            throw new RuntimeException('No audio files found.');
-        }
+        $tracks = [];
     } else {
         $index = new Index(Database::open());
         $index->sources->initialize(MusicDirectory::resolve());
-        $index->refresh();
         $tracks = $index->tracks();
     }
 } catch (Throwable $error) {
@@ -59,13 +55,16 @@ try {
 
 $app = new Adw\Application('io.github.ChernegaSergiy.Codance');
 $app->connect('startup', Stylesheet::load(...));
-$app->connect('activate', function ($app) use ($tracks, $index) {
+$app->connect('activate', function ($app) use ($tracks, $index, $argument) {
     $window = new Adw\ApplicationWindow($app);
     $window->setTitle('Codance');
     $window->setDefaultSize(1120, 780);
 
-    new Player($window, $tracks, $index);
+    $player = new Player($window, $tracks, $index);
     $window->present();
+    if ($argument !== '--demo') {
+        $player->rescan($argument);
+    }
 });
 
 exit($app->run());

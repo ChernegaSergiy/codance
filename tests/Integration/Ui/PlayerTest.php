@@ -81,26 +81,40 @@ final class PlayerTest extends TestCase
                 self::assertFalse($this->value($player, 'searchButton')->getVisible());
                 self::assertArrayNotHasKey('Slow mornings', $this->value($this->value($player, 'sidebar'), 'tabs'));
                 $this->buttons($window)['folder-open-symbolic']->emit('clicked');
-                $rescan = new ReflectionMethod($player, 'rescan');
+                $glib = \FFI::cdef('int g_main_context_iteration(void *, int);', 'libglib-2.0.so.0');
+                $rescan = function () use ($player, $glib) {
+                    $player->rescan();
+                    $banner = $this->value($player, 'scanBanner');
+                    self::assertTrue($banner->getRevealed());
+                    $deadline = microtime(true) + 5;
+                    while ($banner->getRevealed() && microtime(true) < $deadline) {
+                        $glib->g_main_context_iteration(null, 0);
+                        usleep(1000);
+                    }
+                    self::assertFalse($banner->getRevealed());
+                };
+                $player->rescan();
+                $this->value($player, 'scanBanner')->emit('button-clicked');
+                self::assertNull($this->value($player, 'scan'));
                 touch("$root/song.mp3");
-                $rescan->invoke($player);
+                $rescan();
                 self::assertSame('Albums', $this->value($player, 'heading')->getTitle());
                 self::assertTrue($this->value($player, 'footer')->getVisible());
                 $id = $this->value($player, 'queue')->current();
                 self::assertGreaterThan(0, $id);
                 touch("$root/another.flac");
-                $rescan->invoke($player);
+                $rescan();
                 self::assertSame($id, $this->value($player, 'queue')->current());
                 self::assertCount(2, $this->value($player, 'queue')->ids());
                 mkdir("$root-offline");
                 $offline = $index->sources->add("$root-offline");
                 rmdir("$root-offline");
-                $rescan->invoke($player);
+                $rescan();
                 self::assertSame(0, $index->sources->all()[1]['available']);
                 self::assertCount(2, $this->value($player, 'tracks'));
                 $index->sources->remove($offline);
                 $index->sources->remove($index->sources->all()[0]['id']);
-                $rescan->invoke($player);
+                $rescan();
                 self::assertFalse($this->value($player, 'footer')->getVisible());
                 (new ReflectionMethod($player, 'replaceTracks'))->invoke($player, Library::demo(), true);
                 self::assertCount(24, $this->value($player, 'tracks'));

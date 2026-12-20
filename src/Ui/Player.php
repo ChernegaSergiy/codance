@@ -9,11 +9,13 @@ use Codance\Audio\Audio;
 use Codance\Audio\DemoAudio;
 use Codance\Library\Index;
 use Codance\Library\Library;
+use Codance\Library\ScanProcess;
 use Codance\Playback\Favorites;
 use Codance\Playback\Queue;
 use Codance\Ui\Pages\Browse;
 use Codance\Ui\Pages\Collection;
 use Codance\Ui\Pages\Search;
+use FFI;
 use Gtk;
 use Throwable;
 
@@ -83,6 +85,18 @@ class Player
         }
 
         $this->view->addTopBar($header);
+        $this->scanBanner = new Adw\Banner();
+        $this->scanBanner->setButtonLabel('Cancel');
+        $this->scanBanner->connect('button-clicked', function () {
+            $this->cancelScan();
+            if ($this->index && ! $this->demo) {
+                $saved = $this->index->tracks();
+                if ($saved !== $this->tracks) {
+                    $this->replaceTracks($saved, false);
+                }
+            }
+        });
+        $this->view->addTopBar($this->scanBanner);
         $this->split->setContent($this->view);
 
         $window->setSizeRequest(380, 440);
@@ -126,13 +140,70 @@ class Player
         (new LibraryDialog($this->index->sources, $this->rescan(...)))->present($this->window);
     }
 
-    private function rescan() : void
+    private Adw\Banner $scanBanner;
+    private ?ScanProcess $scan = null;
+    private ?FFI $glib = null;
+    private int $scanTimer = 0;
+    private ?\Closure $scanCallback = null;
+
+    public function rescan(?string $folder = null) : void
     {
-        $offline = $this->index->refresh();
-        $this->replaceTracks($this->index->tracks(), false);
-        if ($offline) {
-            $this->notice('Unavailable music folders: ' . count($offline));
+        $this->cancelScan();
+        try {
+            $this->glib ??= FFI::cdef(<<<'C'
+                unsigned int g_timeout_add(unsigned int, int (*)(void *), void *);
+                int g_source_remove(unsigned int);
+                C, 'libglib-2.0.so.0');
+            $this->scan = new ScanProcess($this->index, $folder);
+            $this->scanBanner->setTitle('Scanning music folders…');
+            $this->scanBanner->setRevealed(true);
+            $this->scanCallback = $this->pollScan(...);
+            $this->scanTimer = $this->glib->g_timeout_add(60, $this->scanCallback, null);
+        } catch (Throwable $error) {
+            $this->cancelScan();
+            $this->notice('Cannot start scanning. ' . $error->getMessage());
         }
+    }
+
+    private function cancelScan() : void
+    {
+        if ($this->scanTimer) {
+            $this->glib->g_source_remove($this->scanTimer);
+            $this->scanTimer = 0;
+        }
+        $this->scan?->cancel();
+        $this->scan = null;
+        $this->scanBanner->setRevealed(false);
+    }
+
+    private function pollScan() : int
+    {
+        try {
+            $result = $this->scan->poll(function ($folder, $folders, $done, $total) {
+                $label = $folders > 1 ? "Folder $folder of $folders" : 'Scanning music';
+                $this->scanBanner->setTitle($total ? "$label · $done of $total tracks" : "{$label}…");
+            });
+            if (null === $result) {
+                return 1;
+            }
+
+            [$tracks, $offline] = $result;
+            $tracks = $this->index?->tracks() ?? $tracks;
+            if ($tracks !== $this->tracks || $this->demo) {
+                $this->replaceTracks($tracks, false);
+            }
+            if ($offline) {
+                $this->notice("Unavailable music folders: $offline");
+            } elseif (! $tracks && ! $this->index) {
+                $this->notice('No audio files found.');
+            }
+        } catch (Throwable $error) {
+            $this->notice('Cannot scan music. ' . $error->getMessage());
+        }
+
+        $this->scanTimer = 0;
+        $this->cancelScan();
+        return 0;
     }
 
     private function replaceTracks(array $tracks, bool $demo) : void
@@ -166,6 +237,12 @@ class Player
         $page = new Adw\StatusPage();
         $page->setIconName('folder-music-symbolic');
         $page->setTitle('No Music Yet');
+        if (! $this->index) {
+            $page->setDescription('Open a folder containing music files.');
+            $this->view->setContent($page);
+            $this->footer->setVisible(false);
+            return;
+        }
         $page->setDescription('Add a music folder or try the demo albums.');
         $actions = new Gtk\Box(Gtk\Orientation::VERTICAL, 8);
         $actions->setHalign(Gtk\Align::CENTER);
@@ -176,7 +253,10 @@ class Player
         $actions->append($add);
         $demo = new Gtk\Button('Try Demo');
         $demo->addCssClass('pill');
-        $demo->connect('clicked', fn () => $this->replaceTracks(Library::demo(), true));
+        $demo->connect('clicked', function () {
+            $this->cancelScan();
+            $this->replaceTracks(Library::demo(), true);
+        });
         $actions->append($demo);
         $page->setChild($actions);
         $this->view->setContent($page);
@@ -335,6 +415,7 @@ class Player
         }
 
         $this->window->connect('close-request', function () {
+            $this->cancelScan();
             $this->audio?->shutdown();
             return false;
         });
