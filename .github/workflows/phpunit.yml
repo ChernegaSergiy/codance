@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: ChernegaSergiy/php-gtk4
-          ref: 7f01fcc816d07a56a8961c3a4807346e23c4c2f9 # v0.2.0
+          ref: 987b1b7e31a2339a1a6d38c2c2af48c6dd8a9a57 # v0.3.0
           path: .local/php-gtk4
           persist-credentials: false
 
