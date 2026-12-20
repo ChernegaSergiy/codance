@@ -122,7 +122,15 @@ At 800 pixels wide or less the sidebar becomes an overlay. The transport stays c
 
 Codance scans MP3, FLAC, M4A, Ogg, Opus and WAV files recursively. Codance reads embedded tags and falls back to `Artist/Album/Track.ext` for missing labels. It caches embedded JPEG and PNG covers in `$XDG_CACHE_HOME/codance/covers/` (normally `~/.cache/codance/covers/`). For tracks without embedded artwork, place `cover.jpg`, `folder.jpg` or `front.png` beside the music files.
 
-Your library saves favorites in the order you star them. Removing a folder from the library also removes its favorites. Temporarily unavailable folders keep their favorites. The queue, demo favorites and favorites from folders opened directly on the command line last for one session.
+Your library saves favorites in the order you star them. Removing a folder from the library also removes its favorites. Temporarily unavailable folders keep their favorites. Demo mode and folders opened directly on the command line keep their own temporary queue and favorites.
+
+### Resume playback
+
+Codance reopens your last library screen with the saved queue, track, volume and repeat setting. Press **Play** to continue from the saved position. Playback stays paused until you request it. If the startup scan is still checking your saved position, playback waits for the scan to finish.
+
+Codance saves changes to playback controls and the queue immediately, records a checkpoint about every five seconds during playback and saves again when you close the window. After an unexpected exit, the latest checkpoint is used.
+
+The scanner checks the saved track’s media fingerprint. Editing an MP3’s ID3 tags preserves the position. A different fingerprint or a position beyond the duration resets playback to the beginning. If the duration remains unknown after five seconds, playback starts from the beginning. Deleted songs are skipped. Tracks on temporarily unavailable drives return to the queue after the drive is reconnected and the library is rescanned.
 
 Demo audio is generated on first play and cached in `$XDG_CACHE_HOME/codance/demo/` (normally `~/.cache/codance/demo/`). Music files stay untouched.
 
