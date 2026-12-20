@@ -73,7 +73,7 @@ composer install
 
 On first launch, Codance looks for the Music folder configured in your desktop’s XDG user directories. It falls back to `~/Music` if no location is configured. If the folder is missing or points to your home directory, use **Add Music Folder** or **Try Demo** on the empty library screen.
 
-Open **Music folders** in the header bar, enter a folder path and press Enter or click the apply button. Choose separate folders that do not contain one another. Removing a folder removes its entries from the library and leaves the files on disk. The Flatpak can read the Music directory by default. Additional folders must be accessible inside the sandbox.
+Open **Music folders** in the header bar. With a php-gtk4 build that includes `Gtk\FileDialog`, select **Choose a music folder…** to browse folders. You can also enter a path and press Enter or click the apply button. Choose separate folders that do not contain one another. Removing a folder removes its entries from the library and leaves the files on disk. The Flatpak can read the Music directory by default. Additional folders must be accessible inside the sandbox.
 
 Codance checks your folders at startup and when you choose **Rescan Library**. It skips hidden files, hidden directories and symbolic links inside each folder. Unavailable folders keep their index entries. Reconnect the drive and rescan to make the songs available again. The window opens with your saved library while a separate PHP process scans for changes. A banner shows progress. Choose **Cancel** to stop the scan and keep the last completed index. Changes to the list of music folders take effect independently of scanning.
 
@@ -102,7 +102,10 @@ To prepare the Flatpak environment with Flathub configured, run `flatpak install
 
 - Open an album or artist to play all tracks, shuffle the selection or start with a particular song.
 - Click the cover in the bottom bar to open **Now playing**. Drag the position slider to seek or use the ten-second skip buttons. Open the speaker menu for volume and toggle repeat to loop the current track.
-- Open the three-dot menu on a song to play it next or view its album. In **Play queue**, the same menu also removes queued tracks.
+- Click the artist or album name in **Now playing** to open its page. Use the star to add or remove the current track from **Favorites**.
+- Select a search result to play it without losing the rest of your queue. Use the song menu to play a track next, move it to the end or replace the queue with the displayed list. **Clear upcoming** keeps the current track and its history.
+- Press **Previous** after three seconds to restart the current song. Press it again near the start to go back one track.
+- Control playback from a desktop media panel or through `playerctl -p Codance` on the session bus. For example, run `playerctl -p Codance play-pause` to toggle playback.
 - Star songs to add them to **Favorites**. In demo mode, the two sample playlists split the collection into alternating tracks.
 - Use the magnifying glass to search titles, albums and artists. The information button opens the native **About Codance** dialog.
 
