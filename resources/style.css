@@ -1,3 +1,9 @@
 .album-cover {
     border-radius: 5.5%;
 }
+
+button.now-playing-link {
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+}

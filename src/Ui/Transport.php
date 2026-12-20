@@ -58,20 +58,21 @@ final class Transport extends Gtk\Box
         }
 
         if ($large) {
-            $links = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 2);
+            $links = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 0);
             $links->setHalign(Gtk\Align::CENTER);
             $this->album = new EllipsizedLabel('', 'dim-label');
             $this->guest = new EllipsizedLabel('', 'dim-label');
-            $this->guestLink = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 2);
-            $this->guestLink->append(new Gtk\Label('&'));
+            $this->guestLink = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 0);
+            $this->guestLink->append(new Gtk\Label(' & '));
             $this->guestLink->setVisible(false);
             foreach ([$this->artist, $this->guest, $this->album] as $label) {
                 $label->max_width_chars = 18;
                 $button = new Gtk\Button();
                 $button->addCssClass('flat');
+                $button->addCssClass('now-playing-link');
                 $button->setChild($label);
                 if ($label === $this->album) {
-                    $links->append(new Gtk\Label('·'));
+                    $links->append(new Gtk\Label(' · '));
                     $button->setTooltipText('Show album');
                     $button->connect('clicked', fn () => $command('album'));
                 } else {
