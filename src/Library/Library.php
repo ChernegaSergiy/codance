@@ -35,11 +35,13 @@ final class Library
         return $tracks;
     }
 
-    public static function scan(string $folder) : array
+    public static function scan(string $folder, ?\Closure $progress = null) : array
     {
         $folder = realpath($folder) ?: $folder;
         $tracks = [];
-        foreach (Scanner::files($folder) as $path => $stat) {
+        $files = iterator_to_array(Scanner::files($folder));
+        foreach ($files as $path => $stat) {
+            $progress?->__invoke(1, 1, count($tracks), count($files));
             $track = self::describe($folder, $path);
             $track['cover'] ??= Artwork::sibling($path);
             $tracks[] = $track;

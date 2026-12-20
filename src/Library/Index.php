@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Codance\Library;
 
+use Closure;
 use Codance\Playback\Favorites;
 use PDO;
 use RuntimeException;
@@ -31,20 +32,20 @@ final class Index
             FROM tracks t JOIN sources s ON s.id = t.source_id
             WHERE s.available = 1
             SQL)->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
-        foreach ($tracks as $id => $track) {
-            $tracks[$id]['cover'] ??= Artwork::sibling($track['path']);
-        }
         uasort($tracks, fn ($a, $b) => strnatcasecmp($a['path'], $b['path']));
 
         return $tracks;
     }
 
     /** @return list<string> Folders unavailable during this pass. */
-    public function refresh() : array
+    public function refresh(?Closure $progress = null) : array
     {
         clearstatcache(true);
         $unavailable = [];
-        foreach ($this->sources->all() as $source) {
+        $changes = [];
+        $sources = $this->sources->all();
+        foreach ($sources as $number => $source) {
+            $progress?->__invoke($number + 1, count($sources), 0, 0);
             $root = $source['path'];
             try {
                 if (realpath($root) !== $root) {
@@ -56,19 +57,34 @@ final class Index
                     throw new RuntimeException('The music drive is disconnected.');
                 }
             } catch (RuntimeException $e) {
-                $this->db->prepare('UPDATE sources SET available = 0 WHERE id = ?')->execute([$source['id']]);
+                $changes[$source['id']] = null;
                 $unavailable[] = $root;
                 continue;
             }
 
-            $this->db->beginTransaction();
-            try {
-                $this->sync($source['id'], $root, $files);
-                $this->db->commit();
-            } catch (Throwable $e) {
-                $this->db->rollBack();
-                throw $e;
+            $changes[$source['id']] = $this->prepareChanges(
+                $source['id'], $root, $files,
+                fn ($done) => $progress?->__invoke($number + 1, count($sources), $done, count($files))
+            );
+        }
+
+        // Hold the write lock only while publishing the completed scan.
+        $this->db->beginTransaction();
+        try {
+            if ($sources !== $this->sources->all()) {
+                throw new RuntimeException('Music folders changed during scanning. Please rescan.');
             }
+            foreach ($changes as $id => $change) {
+                if (null === $change) {
+                    $this->db->prepare('UPDATE sources SET available = 0 WHERE id = ?')->execute([$id]);
+                } else {
+                    $this->sync($id, ...$change);
+                }
+            }
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
         }
 
         return $unavailable;
@@ -83,7 +99,7 @@ final class Index
         return false !== $device && $device !== stat($root)['dev'];
     }
 
-    private function sync(int $source, string $root, array $files) : void
+    private function prepareChanges(int $source, string $root, array $files, Closure $progress) : array
     {
         $query = $this->db->prepare('SELECT path, cover, id, device, inode, mtime, size FROM tracks WHERE source_id = ?');
         $query->execute([$source]);
@@ -94,6 +110,39 @@ final class Index
             $moves[$row['device']][$row['inode']][] = $row['id'];
         }
 
+        $updates = [];
+        $done = 0;
+        $siblings = [];
+        $removed = array_column($missing, 'id', 'id');
+        foreach ($files as $path => $stat) {
+            $progress($done++);
+            $dir = dirname($path);
+            if (! array_key_exists($dir, $siblings)) {
+                $siblings[$dir] = Artwork::sibling($path);
+            }
+            $id = $old[$path]['id'] ?? null;
+            $cover = $old[$path]['cover'] ?? null;
+            if (null !== $id && $old[$path] === ['cover' => $cover, 'id' => $id] + $stat
+                && ($cover === $siblings[$dir] || (null !== $cover && dirname($cover) !== $dir && is_readable($cover)))) {
+                continue;
+            }
+
+            if (null === $id && ! empty($moves[$stat['device']][$stat['inode']])) {
+                $id = array_pop($moves[$stat['device']][$stat['inode']]);
+                unset($removed[$id]);
+            }
+
+            $track = Library::describe($root, $path);
+            $track['cover'] ??= $siblings[$dir];
+            $updates[] = compact('id', 'source') + $stat + $track;
+        }
+        $progress($done);
+
+        return [$updates, $removed];
+    }
+
+    private function sync(int $source, array $updates, array $removed) : void
+    {
         $save = $this->db->prepare(<<<'SQL'
             INSERT INTO tracks (id, source_id, device, inode, mtime, size, title, artist, album, cover, path, duration, year, track_number)
             VALUES (:id, :source, :device, :inode, :mtime, :size, :title, :artist, :album, :cover, :path, :duration, :year, :track_number)
@@ -103,21 +152,8 @@ final class Index
                 cover = excluded.cover, path = excluded.path, duration = excluded.duration,
                 year = excluded.year, track_number = excluded.track_number
             SQL);
-        $removed = array_column($missing, 'id', 'id');
-        foreach ($files as $path => $stat) {
-            $id = $old[$path]['id'] ?? null;
-            $cover = $old[$path]['cover'] ?? null;
-            if (null !== $id && $old[$path] === ['cover' => $cover, 'id' => $id] + $stat
-                && (null === $cover || is_readable($cover))) {
-                continue;
-            }
-
-            if (null === $id && ! empty($moves[$stat['device']][$stat['inode']])) {
-                $id = array_pop($moves[$stat['device']][$stat['inode']]);
-                unset($removed[$id]);
-            }
-
-            $save->execute(compact('id', 'source') + $stat + Library::describe($root, $path));
+        foreach ($updates as $update) {
+            $save->execute($update);
         }
 
         $delete = $this->db->prepare('DELETE FROM tracks WHERE id = ?');
