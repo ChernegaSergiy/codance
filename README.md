@@ -34,6 +34,8 @@ A small desktop music player built with PHP, GTK 4 and libadwaita. Browse a loca
 
 Codance requires Linux, PHP CLI 8.1 or later with PDO SQLite, [Composer](https://getcomposer.org/) and [php-gtk4](https://github.com/ChernegaSergiy/php-gtk4) 0.2.0 or later built with GTK 4.10+ and libadwaita 1.5+. For audio, enable PHP FFI for the CLI and install GStreamer with playbin, an audio sink and the codecs for your files. PHP mbstring improves case-insensitive search for non-ASCII names.
 
+On Fedora, install the FFI extension with `sudo dnf install php-ffi`. Run `php --ri ffi` to verify that the CLI used by `./codance` loads it.
+
 Install the extension with [PIE](https://github.com/php/pie) if needed. Verify that the CLI loads it before installing dependencies.
 
 ```sh

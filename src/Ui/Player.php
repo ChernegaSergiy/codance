@@ -326,7 +326,10 @@ class Player
             });
         } catch (Throwable $error) {
             $this->audio = null;
-            $this->notice('Install PHP FFI and GStreamer to enable playback.');
+            $this->playbackError = extension_loaded('ffi')
+                ? 'Cannot initialize playback. ' . $error->getMessage()
+                : 'Enable the PHP FFI extension for the CLI to play music.';
+            $this->notice($this->playbackError);
         }
 
         $this->window->connect('close-request', function () {
@@ -342,10 +345,12 @@ class Player
         $this->notices->addToast(new Adw\Toast($message));
     }
 
+    private string $playbackError = 'Playback requires PHP FFI and GStreamer.';
+
     private function start() : void
     {
         if (! $this->audio) {
-            $this->notice('Playback requires PHP FFI and GStreamer.');
+            $this->notice($this->playbackError);
             $this->refresh();
             return;
         }
