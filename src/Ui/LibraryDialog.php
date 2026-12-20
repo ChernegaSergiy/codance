@@ -40,11 +40,7 @@ final class LibraryDialog extends Adw\PreferencesDialog
         }
 
         if (class_exists(Gtk\FileDialog::class)) {
-            $choose = new Adw\ActionRow();
-            $choose->setTitle('Choose a music folder…');
-            $choose->addPrefix(new Gtk\Image('folder-open-symbolic'));
-            $choose->setActivatable(true);
-            $choose->connect('activated', function () use ($parent) {
+            $choose = new IconButton('list-add', 'Add music folder', function () use ($parent) {
                 $picker = new Gtk\FileDialog(['title' => 'Choose a music folder', 'modal' => true]);
                 $picker->setAcceptLabel('Add');
                 $picker->selectFolder($parent, function ($dialog, $result) {
@@ -58,7 +54,9 @@ final class LibraryDialog extends Adw\PreferencesDialog
                     }
                 });
             });
-            $group->add($choose);
+            $choose->setValign(Gtk\Align::CENTER);
+            $choose->setMarginEnd(14);
+            $group->header_suffix = $choose;
         }
 
         $entry = new Adw\EntryRow();
