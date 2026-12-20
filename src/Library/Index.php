@@ -33,7 +33,7 @@ final class Index
     public function tracks() : array
     {
         $tracks = $this->db->query(<<<'SQL'
-            SELECT t.id, t.title, t.artist, t.album, t.cover, t.path, t.duration, t.year, t.track_number
+            SELECT t.id, t.title, t.artist, t.album, t.cover, t.path, t.duration, t.year, t.track_number, t.fingerprint
             FROM tracks t JOIN sources s ON s.id = t.source_id
             WHERE s.available = 1
             SQL)->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
@@ -106,7 +106,7 @@ final class Index
 
     private function prepareChanges(int $source, string $root, array $files, Closure $progress) : array
     {
-        $query = $this->db->prepare('SELECT path, cover, id, device, inode, mtime, size FROM tracks WHERE source_id = ?');
+        $query = $this->db->prepare('SELECT path, cover, id, device, inode, mtime, size, ctime FROM tracks WHERE source_id = ?');
         $query->execute([$source]);
         $old = $query->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
         $missing = array_diff_key($old, $files);
@@ -149,13 +149,14 @@ final class Index
     private function sync(int $source, array $updates, array $removed) : void
     {
         $save = $this->db->prepare(<<<'SQL'
-            INSERT INTO tracks (id, source_id, device, inode, mtime, size, title, artist, album, cover, path, duration, year, track_number)
-            VALUES (:id, :source, :device, :inode, :mtime, :size, :title, :artist, :album, :cover, :path, :duration, :year, :track_number)
+            INSERT INTO tracks (id, source_id, device, inode, mtime, size, title, artist, album, cover, path, duration, year, track_number, fingerprint, ctime)
+            VALUES (:id, :source, :device, :inode, :mtime, :size, :title, :artist, :album, :cover, :path, :duration, :year, :track_number, :fingerprint, :ctime)
             ON CONFLICT(id) DO UPDATE SET
                 device = excluded.device, inode = excluded.inode, mtime = excluded.mtime, size = excluded.size,
                 title = excluded.title, artist = excluded.artist, album = excluded.album,
                 cover = excluded.cover, path = excluded.path, duration = excluded.duration,
-                year = excluded.year, track_number = excluded.track_number
+                year = excluded.year, track_number = excluded.track_number,
+                fingerprint = excluded.fingerprint, ctime = excluded.ctime
             SQL);
         foreach ($updates as $update) {
             $save->execute($update);

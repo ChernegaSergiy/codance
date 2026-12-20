@@ -91,6 +91,16 @@ final class IndexTest extends TestCase
         self::assertSame(2021, $track['year']);
         self::assertSame(2, $track['track_number']);
         self::assertGreaterThan(0, $track['duration']);
+        self::assertNotNull($track['fingerprint']);
+        $path = "$this->dir/music/01.mp3";
+        file_put_contents($path, $header . str_replace('Dream', 'Music', $frames) . $audio);
+        touch($path, time() + 5);
+        $this->index->refresh();
+        self::assertSame($track['fingerprint'], array_values($this->index->tracks())[0]['fingerprint']);
+        $audio[100] = 'x';
+        file_put_contents($path, $header . $frames . $audio);
+        $this->index->refresh();
+        self::assertNotSame($track['fingerprint'], array_values($this->index->tracks())[0]['fingerprint']);
     }
 
     public function testIncrementalChangesAndStableIds() : void

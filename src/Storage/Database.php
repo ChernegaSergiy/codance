@@ -22,7 +22,7 @@ final class Database
         ]);
         $db->exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL');
         $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-        if ($version > 5) {
+        if ($version > 6) {
             throw new RuntimeException('This library requires a newer version of Codance.');
         }
 
@@ -93,6 +93,16 @@ final class Database
                     track_id INTEGER NOT NULL UNIQUE REFERENCES tracks(id) ON DELETE CASCADE
                 );
                 PRAGMA user_version=5;
+                COMMIT;
+                SQL);
+        }
+
+        if ($version < 6) {
+            $db->exec(<<<'SQL'
+                BEGIN IMMEDIATE;
+                ALTER TABLE tracks ADD COLUMN fingerprint TEXT;
+                ALTER TABLE tracks ADD COLUMN ctime INTEGER;
+                PRAGMA user_version=6;
                 COMMIT;
                 SQL);
         }

@@ -29,7 +29,8 @@ final class Scanner
                     'device' => $stat['dev'],
                     'inode' => $stat['ino'],
                     'mtime' => $stat['mtime'],
-                    'size' => $stat['size']
+                    'size' => $stat['size'],
+                    'ctime' => $stat['ctime']
                 ];
             }
         }
