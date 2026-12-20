@@ -12,7 +12,7 @@
 [![PHP Unit Tests](https://github.com/ChernegaSergiy/codance/actions/workflows/phpunit.yml/badge.svg)](https://github.com/ChernegaSergiy/codance/actions/workflows/phpunit.yml)
 [![Test Coverage](https://img.shields.io/codecov/c/github/ChernegaSergiy/codance?label=Test%20Coverage&logo=codecov)](https://app.codecov.io/gh/ChernegaSergiy/codance)
 
-[Features](#features) · [Run](#run) · [Listening](#listening) · [Local files and scope](#local-files-and-scope) · [Testing](#testing) · [Contributing](#contributing)
+[Features](#features) · [Run](#run) · [Music Library](#music-library) · [Listening](#listening) · [Local files and scope](#local-files-and-scope) · [Testing](#testing) · [Contributing](#contributing)
 
 ---
 
@@ -24,7 +24,7 @@ A small desktop music player built with PHP, GTK 4 and libadwaita. Browse a loca
 
 ## Features
 
-- **Local Library**: Browse albums, artists and songs from a folder and its subfolders.
+- **Local Library**: Browse albums, artists and songs from multiple folders in a persistent SQLite library.
 - **Search**: Find tracks by title, artist or album as you type.
 - **Playback**: Shuffle an album, repeat a track or skip ten seconds in either direction.
 - **Queue and Favorites**: Pick what plays next, remove upcoming tracks and star songs for the current session.
@@ -32,7 +32,7 @@ A small desktop music player built with PHP, GTK 4 and libadwaita. Browse a loca
 
 ## Run
 
-Codance requires Linux, PHP CLI 8.1 or later, [Composer](https://getcomposer.org/) and [php-gtk4](https://github.com/ChernegaSergiy/php-gtk4) 0.2.0 or later built with GTK 4.10+ and libadwaita 1.5+. For audio, enable PHP FFI for the CLI and install GStreamer with playbin, an audio sink and the codecs for your files. PHP mbstring improves case-insensitive search for non-ASCII names.
+Codance requires Linux, PHP CLI 8.1 or later with PDO SQLite, [Composer](https://getcomposer.org/) and [php-gtk4](https://github.com/ChernegaSergiy/php-gtk4) 0.2.0 or later built with GTK 4.10+ and libadwaita 1.5+. For audio, enable PHP FFI for the CLI and install GStreamer with playbin, an audio sink and the codecs for your files. PHP mbstring improves case-insensitive search for non-ASCII names.
 
 Install the extension with [PIE](https://github.com/php/pie) if needed. Verify that the CLI loads it before installing dependencies.
 
@@ -43,10 +43,11 @@ composer install
 composer check-platform-reqs
 ```
 
-Run the demo or pass a music directory:
+Open your library, try the demo or browse a folder for one session.
 
 ```sh
 composer start
+composer start -- --demo
 composer start -- "$HOME/Music"
 ```
 
@@ -66,6 +67,16 @@ php --ri gtk4
 composer install
 ```
 
+## Music Library
+
+On first launch, Codance looks for the Music folder configured in your desktop’s XDG user directories. It falls back to `~/Music` if no location is configured. If the folder is missing or points to your home directory, use **Add Music Folder** or **Try Demo** on the empty library screen.
+
+Open **Music folders** in the header bar, enter a folder path and press Enter or click the apply button. Choose separate folders that do not contain one another. Removing a folder removes its entries from the library and leaves the files on disk. The Flatpak can read the Music directory by default. Additional folders must be accessible inside the sandbox.
+
+Codance checks your folders at startup and when you choose **Rescan Library**. It skips hidden files, hidden directories and symbolic links inside each folder. Unavailable folders keep their index entries. Reconnect the drive and rescan to make the songs available again. Scanning runs synchronously, so large collections may take time to open.
+
+The index lives in `$XDG_DATA_HOME/codance/library.sqlite` (normally `~/.local/share/codance/library.sqlite`). Passing a folder on the command line or using `--demo` leaves your saved music folders unchanged.
+
 ## Packaging
 
 Clone [php-gtk4-builder](https://github.com/ChernegaSergiy/php-gtk4-builder) into a separate directory. Install its dependencies and put its `bin/` directory on your `PATH`. Build from a clean Codance checkout so the packages include only production dependencies.
@@ -81,7 +92,7 @@ Run the command for each format you need. All targets use [gtk4-app.json](gtk4-a
 | PHAR | `gtk4-build phar` | Run the archive with the same PHP extensions and GStreamer plugins as a source checkout. |
 | RPM | `gtk4-build rpm` | Install `rpm-build` to build the package. Fedora users can build the [companion php-gtk4 RPM](https://github.com/ChernegaSergiy/php-gtk4-builder/blob/main/examples/php-gtk4.spec) and install both RPMs together. |
 | Flatpak | `gtk4-build flatpak` | Install Flatpak, flatpak-builder and the GNOME 50 SDK and runtime. The sandbox allows audio playback and read-only access to the Music directory. |
-| AppImage | `gtk4-build appimage` | Install GCC, pkg-config, GStreamer development files and the plugins listed in the configuration. Enable GTK4 and FFI in the build PHP and install their shared modules in its extension directory. |
+| AppImage | `gtk4-build appimage` | Install GCC, pkg-config, GStreamer development files and the plugins listed in the configuration. Enable GTK4, FFI, PDO and PDO SQLite in the build PHP and install their shared modules in its extension directory. |
 
 To prepare the Flatpak environment with Flathub configured, run `flatpak install --user flathub org.gnome.Sdk//50 org.gnome.Platform//50`. Codance leaves runtime installation and updates to you.
 
@@ -90,7 +101,7 @@ To prepare the Flatpak environment with Flathub configured, run `flatpak install
 - Open an album or artist to play all tracks, shuffle the selection or start with a particular song.
 - Click the cover in the bottom bar to open **Now playing**. Drag the position slider to seek or use the ten-second skip buttons. Open the speaker menu for volume and toggle repeat to loop the current track.
 - Open the three-dot menu on a song to play it next or view its album. In **Play queue**, the same menu also removes queued tracks.
-- Star songs to add them to **Favorites**. The two sample playlists split the collection into alternating tracks.
+- Star songs to add them to **Favorites**. In demo mode, the two sample playlists split the collection into alternating tracks.
 - Use the magnifying glass to search titles, albums and artists. The information button opens the native **About Codance** dialog.
 
 | Album | Now Playing |
@@ -107,7 +118,7 @@ At 800 pixels wide or less the sidebar becomes an overlay. The transport stays c
 
 ## Local files and scope
 
-Codance scans MP3, FLAC, M4A, Ogg, Opus and WAV files recursively. Organize files as `Artist/Album/Track.ext` for the best labels. This prototype derives titles from file names and assigns artwork from its bundled illustrations. It does not read embedded metadata. Favorites and the queue last for the current session. Demo audio is generated on first play and cached in `.cache/`. Music files stay untouched.
+Codance scans MP3, FLAC, M4A, Ogg, Opus and WAV files recursively. Organize files as `Artist/Album/Track.ext` for the best labels. This prototype derives titles from file names and assigns artwork from its bundled illustrations. It does not read embedded metadata. Favorites and the queue last for the current session. Demo audio is generated on first play and cached in `$XDG_CACHE_HOME/codance/demo/` (normally `~/.cache/codance/demo/`). Music files stay untouched.
 
 The `.album-cover` rule in [style.css](resources/style.css) sets the corner radius to 5.5% of the cover size.
 
