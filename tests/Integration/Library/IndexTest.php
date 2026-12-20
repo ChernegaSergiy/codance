@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Codance\Tests\Integration\Library;
+
+use Codance\Library\Index;
+use Codance\Storage\Database;
+use PDO;
+use PDOException;
+use PHPUnit\Framework\TestCase;
+
+final class IndexTest extends TestCase
+{
+    private string $dir;
+    private PDO $db;
+    private Index $index;
+
+    protected function setUp() : void
+    {
+        $this->dir = sys_get_temp_dir() . '/codance-' . bin2hex(random_bytes(6));
+        $this->db = Database::open($this->dir);
+        $this->index = new Index($this->db);
+        mkdir("$this->dir/music");
+        $this->index->sources->add("$this->dir/music");
+        touch("$this->dir/music/10.wav");
+    }
+
+    protected function tearDown() : void
+    {
+        unset($this->index, $this->db);
+        foreach (glob("$this->dir/*") as $item) {
+            if (is_dir($item)) {
+                foreach (glob("$item/*") as $file) {
+                    unlink($file);
+                }
+                rmdir($item);
+            } else {
+                unlink($item);
+            }
+        }
+        rmdir($this->dir);
+    }
+
+    public function testIncrementalChangesAndStableIds() : void
+    {
+        $root = "$this->dir/music";
+        self::assertSame([], $this->index->refresh());
+        $id = array_key_first($this->index->tracks());
+        self::assertGreaterThan(0, $id);
+        $changes = $this->db->query('SELECT total_changes()')->fetchColumn();
+        $this->index->refresh();
+        self::assertSame($changes, $this->db->query('SELECT total_changes()')->fetchColumn());
+        file_put_contents("$root/10.wav", 'new');
+        touch("$root/2.mp3");
+        $this->index->refresh();
+        self::assertSame(3, $this->db->query("SELECT size FROM tracks WHERE id=$id")->fetchColumn());
+        self::assertSame(['2', '10'], array_column($this->index->tracks(), 'title'));
+        rename("$root/10.wav", "$root/Renamed.wav");
+        unlink("$root/2.mp3");
+        $this->index->refresh();
+        $tracks = (new Index(Database::open($this->dir)))->tracks();
+        self::assertSame([$id], array_keys($tracks));
+        self::assertSame('Renamed', $tracks[$id]['title']);
+    }
+
+    public function testUnavailableSourceRetainsRowsUntilItReturns() : void
+    {
+        $this->index->refresh();
+        $tracks = $this->index->tracks();
+        rename("$this->dir/music", "$this->dir/out");
+        self::assertSame(["$this->dir/music"], $this->index->refresh());
+        self::assertSame([], $this->index->tracks());
+        self::assertSame(1, $this->db->query('SELECT COUNT(*) FROM tracks')->fetchColumn());
+        rename("$this->dir/out", "$this->dir/music");
+        $this->index->refresh();
+        self::assertSame($tracks, $this->index->tracks());
+        $this->index->sources->remove($this->index->sources->all()[0]['id']);
+        self::assertSame([], $this->index->tracks());
+        self::assertFileExists("$this->dir/music/10.wav");
+    }
+
+    public function testWriteFailureRollsBack() : void
+    {
+        $this->db->exec("CREATE TRIGGER reject BEFORE INSERT ON tracks BEGIN SELECT RAISE(ABORT, 'fail'); END");
+        try {
+            $this->index->refresh();
+            self::fail('Expected a write error');
+        } catch (PDOException $e) {
+            self::assertFalse($this->db->inTransaction());
+            self::assertSame([], $this->index->tracks());
+        }
+    }
+}
