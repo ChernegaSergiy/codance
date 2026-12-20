@@ -11,6 +11,7 @@
 [![License](https://img.shields.io/packagist/l/chernegasergiy/codance.svg?label=Licence&logo=open-source-initiative)](https://packagist.org/packages/chernegasergiy/codance)
 [![PHP Unit Tests](https://github.com/ChernegaSergiy/codance/actions/workflows/phpunit.yml/badge.svg)](https://github.com/ChernegaSergiy/codance/actions/workflows/phpunit.yml)
 [![Test Coverage](https://img.shields.io/codecov/c/github/ChernegaSergiy/codance?label=Test%20Coverage&logo=codecov)](https://app.codecov.io/gh/ChernegaSergiy/codance)
+[![Please do not theme this app](https://stopthemingmy.app/badge.svg)](https://stopthemingmy.app)
 
 [Features](#features) · [Run](#run) · [Music Library](#music-library) · [Listening](#listening) · [Local files and scope](#local-files-and-scope) · [Testing](#testing) · [Contributing](#contributing)
 
