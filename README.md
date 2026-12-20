@@ -73,7 +73,7 @@ composer install
 
 On first launch, Codance looks for the Music folder configured in your desktop’s XDG user directories. It falls back to `~/Music` if no location is configured. If the folder is missing or points to your home directory, use **Add Music Folder** or **Try Demo** on the empty library screen.
 
-Open **Music folders** in the header bar. With a php-gtk4 build that includes `Gtk\FileDialog`, select **Choose a music folder…** to browse folders. You can also enter a path and press Enter or click the apply button. Choose separate folders that do not contain one another. Removing a folder removes its entries from the library and leaves the files on disk. The Flatpak can read the Music directory by default. Additional folders must be accessible inside the sandbox.
+Open **Music folders** in the header bar, enter a folder path and press Enter or click the apply button. Choose separate folders that do not contain one another. Removing a folder removes its entries from the library and leaves the files on disk. The Flatpak can read the Music directory by default. Additional folders must be accessible inside the sandbox.
 
 Codance checks your folders at startup and when you choose **Rescan Library**. It skips hidden files, hidden directories and symbolic links inside each folder. Unavailable folders keep their index entries. Reconnect the drive and rescan to make the songs available again. The window opens with your saved library while a separate PHP process scans for changes. A banner shows progress. Choose **Cancel** to stop the scan and keep the last completed index. Changes to the list of music folders take effect independently of scanning.
 
