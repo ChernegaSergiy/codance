@@ -156,7 +156,7 @@ composer test:unit
 
 ### Integration Tests
 
-The integration suite requires PHP CLI with PCNTL and FFI, php-gtk4, GStreamer with playbin and WAV support, and a display. The audio tests use temporary files and silent PCM samples.
+The integration suite requires PHP CLI with PCNTL and FFI, php-gtk4, GStreamer with playbin and WAV support, FFmpeg for generating media fixtures, and a display. The audio tests use temporary files and silent PCM samples.
 
 ```sh
 composer test:integration
