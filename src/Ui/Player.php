@@ -7,6 +7,8 @@ namespace Codance\Ui;
 use Adw;
 use Codance\Audio\Audio;
 use Codance\Audio\DemoAudio;
+use Codance\Library\Index;
+use Codance\Library\Library;
 use Codance\Playback\Favorites;
 use Codance\Playback\Queue;
 use Codance\Ui\Pages\Browse;
@@ -35,21 +37,16 @@ class Player
     private Favorites $favorites;
     private Queue $queue;
 
-    public function __construct(private Adw\ApplicationWindow $window, private array $tracks)
-    {
-        $this->queue = new Queue(array_keys($tracks));
-        $this->favorites = new Favorites(null === reset($tracks)['path'] ? [0, 4, 6, 12, 19] : []);
+    private bool $demo;
 
-        $this->songs = new SongList(
-            $tracks,
-            $this->favorites,
-            $this->queue,
-            fn () : bool => (bool) $this->audio?->loaded(),
-            fn () => $this->location[0],
-            $this->open(...),
-            $this->select(...),
-            $this->notice(...)
-        );
+    public function __construct(
+        private Adw\ApplicationWindow $window,
+        private array $tracks,
+        private ?Index $index = null
+    ) {
+        $this->demo = $tracks && null === reset($tracks)['path'];
+        $this->queue = new Queue(array_keys($tracks));
+        $this->favorites = new Favorites($this->demo ? [0, 4, 6, 12, 19] : []);
 
         $this->split = new Adw\OverlaySplitView();
         $this->split->setMinSidebarWidth(210);
@@ -62,9 +59,7 @@ class Player
         $header = new Adw\HeaderBar();
         $this->heading = new Adw\WindowTitle();
 
-        $this->browse = new Browse($tracks, $this->heading, $this->open(...));
-        $this->search = new Search($tracks, $this->songs);
-        $this->collection = new Collection($tracks, $this->heading, $this->songs, $this->select(...));
+        $this->bindTracks($tracks);
 
         $header->setTitleWidget($this->heading);
         $header->packStart(new IconButton('sidebar-show', 'Toggle sidebar', fn () =>
@@ -83,6 +78,10 @@ class Player
         ));
         $header->packEnd(new IconButton('system-search', 'Search', fn () => $this->open('Search')));
 
+        if ($index) {
+            $header->packEnd(new IconButton('folder-open', 'Music folders', $this->folders(...)));
+        }
+
         $this->view->addTopBar($header);
         $this->split->setContent($this->view);
 
@@ -95,10 +94,95 @@ class Player
         $this->open('Albums');
     }
 
+    private function bindTracks(array $tracks) : void
+    {
+        $this->songs = new SongList(
+            $tracks,
+            $this->favorites,
+            $this->queue,
+            fn () : bool => (bool) $this->audio?->loaded(),
+            fn () => $this->location[0],
+            $this->open(...),
+            $this->select(...),
+            $this->notice(...)
+        );
+
+        $this->browse = new Browse($tracks, $this->heading, $this->open(...));
+        $this->search = new Search($tracks, $this->songs);
+        $this->collection = new Collection($tracks, $this->heading, $this->songs, $this->select(...));
+    }
+
+    private function folders() : void
+    {
+        (new LibraryDialog($this->index->sources, $this->rescan(...)))->present($this->window);
+    }
+
+    private function rescan() : void
+    {
+        $offline = $this->index->refresh();
+        $this->replaceTracks($this->index->tracks(), false);
+        if ($offline) {
+            $this->notice('Unavailable music folders: ' . count($offline));
+        }
+    }
+
+    private function replaceTracks(array $tracks, bool $demo) : void
+    {
+        $current = $this->queue->current();
+        $queue = new Queue(array_keys($tracks));
+        if ($this->demo === $demo && isset($tracks[$current])) {
+            $remaining = array_values(array_intersect($this->queue->ids(), array_keys($tracks)));
+            $queue->play($current, $this->queue->ids() === array_keys($this->tracks) ? array_keys($tracks) : $remaining);
+        } else {
+            $this->audio?->stop();
+        }
+        if ($this->demo !== $demo) {
+            $this->favorites = new Favorites();
+        }
+        $this->demo = $demo;
+        $this->queue = $queue;
+        $this->tracks = $tracks;
+        $this->bindTracks($tracks);
+        $this->history = [];
+        $this->location = [];
+        $this->open('Albums');
+        $this->refresh();
+    }
+
+    private function emptyLibrary() : void
+    {
+        $page = new Adw\StatusPage();
+        $page->setIconName('folder-music-symbolic');
+        $page->setTitle('No Music Yet');
+        $page->setDescription('Add a music folder or try the demo albums.');
+        $actions = new Gtk\Box(Gtk\Orientation::VERTICAL, 8);
+        $actions->setHalign(Gtk\Align::CENTER);
+        $add = new Gtk\Button('Add Music Folder');
+        $add->addCssClass('suggested-action');
+        $add->addCssClass('pill');
+        $add->connect('clicked', $this->folders(...));
+        $actions->append($add);
+        $demo = new Gtk\Button('Try Demo');
+        $demo->addCssClass('pill');
+        $demo->connect('clicked', fn () => $this->replaceTracks(Library::demo(), true));
+        $actions->append($demo);
+        $page->setChild($actions);
+        $this->view->setContent($page);
+        $this->footer->setVisible(false);
+    }
+
     private array $location = [];
 
     private function open(string $name, ?array $ids = null, bool $remember = true, bool $isArtist = false) : void
     {
+        if (! $this->tracks) {
+            $this->heading->setTitle('Music Library');
+            $this->heading->setSubtitle('');
+            $this->back->setSensitive(false);
+            $this->emptyLibrary();
+            return;
+        }
+
         $location = [$name, $ids, 'isArtist' => $isArtist];
 
         if ($remember && $this->location && $this->location !== $location) {
@@ -318,6 +402,9 @@ class Player
 
     private function refresh() : void
     {
+        if (! $this->tracks) {
+            return;
+        }
         $this->dock->track($this->tracks[$this->queue->current()]);
         $this->full->track($this->tracks[$this->queue->current()]);
         $this->songs->refresh();

@@ -7,6 +7,8 @@ namespace Codance\Tests\Integration\Ui;
 use Adw;
 use Codance\Audio\Audio;
 use Codance\Library\Library;
+use Codance\Library\Index;
+use Codance\Storage\Database;
 use Codance\Ui\IconButton;
 use Codance\Ui\Player;
 use Gio;
@@ -63,6 +65,44 @@ final class PlayerTest extends TestCase
         }
 
         self::assertTrue($checkRan, 'The application did not run the window check.');
+    }
+
+    public function testEmptyLibraryAndRescanWithSparseIds() : void
+    {
+        $this->withWindow(function ($window) {
+            $root = sys_get_temp_dir() . '/codance-' . bin2hex(random_bytes(6));
+            $index = new Index(Database::open($root));
+            try {
+                $index->sources->add($root);
+                $player = new Player($window, [], $index);
+                $window->present();
+                self::assertSame('Music Library', $this->value($player, 'heading')->getTitle());
+                self::assertFalse($this->value($player, 'footer')->getVisible());
+                $this->buttons($window)['folder-open-symbolic']->emit('clicked');
+                $rescan = new ReflectionMethod($player, 'rescan');
+                touch("$root/song.mp3");
+                $rescan->invoke($player);
+                self::assertSame('Albums', $this->value($player, 'heading')->getTitle());
+                self::assertTrue($this->value($player, 'footer')->getVisible());
+                $id = $this->value($player, 'queue')->current();
+                self::assertGreaterThan(0, $id);
+                touch("$root/another.flac");
+                $rescan->invoke($player);
+                self::assertSame($id, $this->value($player, 'queue')->current());
+                self::assertCount(2, $this->value($player, 'queue')->ids());
+                $index->sources->remove($index->sources->all()[0]['id']);
+                $rescan->invoke($player);
+                self::assertFalse($this->value($player, 'footer')->getVisible());
+                (new ReflectionMethod($player, 'replaceTracks'))->invoke($player, Library::demo(), true);
+                self::assertCount(24, $this->value($player, 'tracks'));
+                $window->close();
+            } finally {
+                foreach (glob("$root/*") as $file) {
+                    unlink($file);
+                }
+                rmdir($root);
+            }
+        });
     }
 
     public function testNavigationAndHistory() : void
