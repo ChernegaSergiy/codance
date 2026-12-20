@@ -16,7 +16,8 @@ final class SourcesTest extends TestCase
         $dir = sys_get_temp_dir() . '/codance-' . bin2hex(random_bytes(8));
         try {
             $sources = new Sources(Database::open($dir));
-            $id = $sources->add(__DIR__);
+            $sources->initialize(__DIR__);
+            $id = $sources->all()[0]['id'];
             self::assertSame($id, $sources->add(__DIR__ . '/.'));
             self::assertCount(1, (new Sources(Database::open($dir)))->all());
             foreach (['', '/', __FILE__, dirname(__DIR__)] as $invalid) {
@@ -28,6 +29,7 @@ final class SourcesTest extends TestCase
                 }
             }
             $sources->remove($id);
+            $sources->initialize(__DIR__);
             self::assertSame([], $sources->all());
             self::assertDirectoryExists(__DIR__);
         } finally {

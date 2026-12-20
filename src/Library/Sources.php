@@ -11,6 +11,18 @@ final class Sources
 {
     public function __construct(private PDO $db) {}
 
+    public function initialize(?string $music) : void
+    {
+        if ($this->db->query("SELECT 1 FROM preferences WHERE key = 'initialized'")->fetchColumn()) {
+            return;
+        }
+
+        if (null !== $music && ! $this->all() && is_readable($music)) {
+            $this->add($music);
+        }
+        $this->db->exec("INSERT OR IGNORE INTO preferences VALUES ('initialized', '1')");
+    }
+
     public function all() : array
     {
         return $this->db->query('SELECT * FROM sources ORDER BY id')->fetchAll();

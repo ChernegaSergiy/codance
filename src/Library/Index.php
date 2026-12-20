@@ -38,7 +38,14 @@ final class Index
         foreach ($this->sources->all() as $source) {
             $root = $source['path'];
             try {
+                if (realpath($root) !== $root) {
+                    throw new RuntimeException('Music folder is missing or redirected.');
+                }
+
                 $files = iterator_to_array(Scanner::files($root));
+                if (! $files && $this->deviceChanged($source['id'], $root)) {
+                    throw new RuntimeException('The music drive is disconnected.');
+                }
             } catch (RuntimeException $e) {
                 $this->db->prepare('UPDATE sources SET available = 0 WHERE id = ?')->execute([$source['id']]);
                 $unavailable[] = $root;
@@ -56,6 +63,15 @@ final class Index
         }
 
         return $unavailable;
+    }
+
+    private function deviceChanged(int $id, string $root) : bool
+    {
+        $query = $this->db->prepare('SELECT device FROM tracks WHERE source_id = ? LIMIT 1');
+        $query->execute([$id]);
+        $device = $query->fetchColumn();
+
+        return false !== $device && $device !== stat($root)['dev'];
     }
 
     private function sync(int $source, string $root, array $files) : void

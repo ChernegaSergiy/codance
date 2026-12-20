@@ -80,6 +80,15 @@ final class IndexTest extends TestCase
         self::assertFileExists("$this->dir/music/10.wav");
     }
 
+    public function testEmptyMountPointPreservesDisconnectedDriveTracks() : void
+    {
+        $this->index->refresh();
+        $this->db->exec('UPDATE tracks SET device = -1');
+        unlink("$this->dir/music/10.wav");
+        self::assertSame(["$this->dir/music"], $this->index->refresh());
+        self::assertSame(1, $this->db->query('SELECT COUNT(*) FROM tracks')->fetchColumn());
+    }
+
     public function testWriteFailureRollsBack() : void
     {
         $this->db->exec("CREATE TRIGGER reject BEFORE INSERT ON tracks BEGIN SELECT RAISE(ABORT, 'fail'); END");

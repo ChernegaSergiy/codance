@@ -22,7 +22,7 @@ final class Database
         ]);
         $db->exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL');
         $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-        if ($version > 1) {
+        if ($version > 2) {
             throw new RuntimeException('This library requires a newer version of Codance.');
         }
 
@@ -49,6 +49,15 @@ final class Database
                 );
                 CREATE INDEX IF NOT EXISTS tracks_source ON tracks(source_id);
                 PRAGMA user_version=1;
+                COMMIT;
+                SQL);
+        }
+
+        if ($version < 2) {
+            $db->exec(<<<'SQL'
+                BEGIN IMMEDIATE;
+                CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                PRAGMA user_version=2;
                 COMMIT;
                 SQL);
         }
