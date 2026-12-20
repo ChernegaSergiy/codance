@@ -17,6 +17,8 @@ final class AlbumCoverTest extends TestCase
         $cover->setCover(2);
         self::assertStringEndsWith('/art/2.svg', $cover->file);
         self::assertSame(156, $cover->pixel_size);
+        $cover->setCover(null);
+        self::assertSame("audio-x-generic-symbolic", $cover->icon_name);
         self::assertTrue($cover->hasCssClass('album-cover'));
         self::assertSame(\Gtk\Overflow::HIDDEN, $cover->overflow);
     }

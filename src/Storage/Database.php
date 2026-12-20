@@ -22,7 +22,7 @@ final class Database
         ]);
         $db->exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL');
         $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-        if ($version > 3) {
+        if ($version > 4) {
             throw new RuntimeException('This library requires a newer version of Codance.');
         }
 
@@ -70,6 +70,17 @@ final class Database
                 ALTER TABLE tracks ADD COLUMN track_number INTEGER;
                 UPDATE tracks SET size = -1;
                 PRAGMA user_version=3;
+                COMMIT;
+                SQL);
+        }
+
+        if ($version < 4) {
+            $db->exec(<<<'SQL'
+                BEGIN IMMEDIATE;
+                ALTER TABLE tracks DROP COLUMN cover;
+                ALTER TABLE tracks ADD COLUMN cover TEXT;
+                UPDATE tracks SET size = -1;
+                PRAGMA user_version=4;
                 COMMIT;
                 SQL);
         }

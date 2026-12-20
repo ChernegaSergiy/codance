@@ -25,6 +25,9 @@ final class Index
             FROM tracks t JOIN sources s ON s.id = t.source_id
             WHERE s.available = 1
             SQL)->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+        foreach ($tracks as $id => $track) {
+            $tracks[$id]['cover'] ??= Artwork::sibling($track['path']);
+        }
         uasort($tracks, fn ($a, $b) => strnatcasecmp($a['path'], $b['path']));
 
         return $tracks;
@@ -76,7 +79,7 @@ final class Index
 
     private function sync(int $source, string $root, array $files) : void
     {
-        $query = $this->db->prepare('SELECT path, id, device, inode, mtime, size FROM tracks WHERE source_id = ?');
+        $query = $this->db->prepare('SELECT path, cover, id, device, inode, mtime, size FROM tracks WHERE source_id = ?');
         $query->execute([$source]);
         $old = $query->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
         $missing = array_diff_key($old, $files);
@@ -97,7 +100,9 @@ final class Index
         $removed = array_column($missing, 'id', 'id');
         foreach ($files as $path => $stat) {
             $id = $old[$path]['id'] ?? null;
-            if (null !== $id && $old[$path] === ['id' => $id] + $stat) {
+            $cover = $old[$path]['cover'] ?? null;
+            if (null !== $id && $old[$path] === ['cover' => $cover, 'id' => $id] + $stat
+                && (null === $cover || is_readable($cover))) {
                 continue;
             }
 

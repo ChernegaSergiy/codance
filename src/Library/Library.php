@@ -40,7 +40,9 @@ final class Library
         $folder = realpath($folder) ?: $folder;
         $tracks = [];
         foreach (Scanner::files($folder) as $path => $stat) {
-            $tracks[] = self::describe($folder, $path);
+            $track = self::describe($folder, $path);
+            $track['cover'] ??= Artwork::sibling($path);
+            $tracks[] = $track;
         }
 
         usort($tracks, fn ($a, $b) => strnatcasecmp($a['path'], $b['path']));
@@ -77,7 +79,7 @@ final class Library
         $duration = $info['playtime_seconds'] ?? null;
         $year = (int) substr($tags['year'] ?? $tags['date'] ?? '', 0, 4) ?: null;
         $track_number = (int) ($tags['track_number'] ?? $tags['track'] ?? 0) ?: null;
-        $cover = crc32($album . $artist) & 7;
+        $cover = Artwork::cache($info['comments']['picture'] ?? []);
 
         return compact('title', 'artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number');
     }

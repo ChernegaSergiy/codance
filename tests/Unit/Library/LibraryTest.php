@@ -38,7 +38,7 @@ final class LibraryTest extends TestCase
             self::assertSame('First Light', $music[0]['album'], 'Wrong album metadata');
 
             foreach ($music as $track) {
-                self::assertContains($track['cover'], range(0, 7));
+                self::assertNull($track['cover']);
             }
 
             $flat = Library::load($album);

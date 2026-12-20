@@ -8,9 +8,9 @@ use Gtk;
 
 final class AlbumCover extends Gtk\Image
 {
-    private ?int $index = null;
+    private int|string|null $index = null;
 
-    public function __construct(int $index, int $size)
+    public function __construct(int|string|null $index, int $size)
     {
         parent::__construct();
 
@@ -22,13 +22,17 @@ final class AlbumCover extends Gtk\Image
         $this->overflow = Gtk\Overflow::HIDDEN;
     }
 
-    public function setCover(int $index) : void
+    public function setCover(int|string|null $index) : void
     {
-        if ($this->index === $index) {
+        if (null !== $index && $this->index === $index) {
             return;
         }
 
-        $this->file = __DIR__ . "/../../resources/art/$index.svg";
+        if (null === $index) {
+            $this->icon_name = 'audio-x-generic-symbolic';
+        } else {
+            $this->file = is_int($index) ? __DIR__ . "/../../resources/art/$index.svg" : $index;
+        }
         $this->index = $index;
     }
 }

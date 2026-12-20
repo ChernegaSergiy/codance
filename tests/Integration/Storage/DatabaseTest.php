@@ -15,10 +15,10 @@ final class DatabaseTest extends TestCase
         $dir = sys_get_temp_dir() . '/codance-' . bin2hex(random_bytes(6));
         try {
             $db = Database::open($dir);
-            self::assertSame(3, $db->query('PRAGMA user_version')->fetchColumn());
+            self::assertSame(4, $db->query('PRAGMA user_version')->fetchColumn());
             self::assertSame('wal', $db->query('PRAGMA journal_mode')->fetchColumn());
             self::assertSame(1, $db->query('PRAGMA foreign_keys')->fetchColumn());
-            $db->exec('PRAGMA user_version=4');
+            $db->exec('PRAGMA user_version=5');
             $this->expectException(RuntimeException::class);
             Database::open($dir);
         } finally {
