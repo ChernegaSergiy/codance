@@ -21,30 +21,50 @@ if (!is_file(__DIR__ . '/vendor/autoload.php')) {
 
 require __DIR__ . '/vendor/autoload.php';
 
+use Codance\Library\Index;
 use Codance\Library\Library;
+use Codance\Library\MusicDirectory;
+use Codance\Storage\Database;
 use Codance\Ui\Player;
 use Codance\Ui\Stylesheet;
 
-$folder = isset($argv[1]) ? realpath($argv[1]) : null;
-
-if ($folder !== null && (!$folder || !is_dir($folder))) {
-    exit("Choose a music directory.\n");
+$argument = $argv[1] ?? null;
+$index = null;
+if ($argc > 2 || in_array($argument, ['-h', '--help'], true)) {
+    fwrite(STDERR, "Usage: codance [--demo | MUSIC_FOLDER]\n");
+    exit($argc > 2 ? 1 : 0);
 }
 
-$tracks = Library::load($folder);
-
-if (!$tracks) {
-    exit("No audio files found.\n");
+try {
+    if ($argument === '--demo') {
+        $tracks = Library::demo();
+    } elseif ($argument !== null) {
+        if ($argument === '' || !is_dir($argument)) {
+            throw new InvalidArgumentException('Choose a music directory.');
+        }
+        $tracks = Library::scan($argument);
+        if (!$tracks) {
+            throw new RuntimeException('No audio files found.');
+        }
+    } else {
+        $index = new Index(Database::open());
+        $index->sources->initialize(MusicDirectory::resolve());
+        $index->refresh();
+        $tracks = $index->tracks();
+    }
+} catch (Throwable $error) {
+    fwrite(STDERR, $error->getMessage() . "\n");
+    exit(1);
 }
 
 $app = new Adw\Application('io.github.ChernegaSergiy.Codance');
 $app->connect('startup', Stylesheet::load(...));
-$app->connect('activate', function ($app) use ($tracks) {
+$app->connect('activate', function ($app) use ($tracks, $index) {
     $window = new Adw\ApplicationWindow($app);
     $window->setTitle('Codance');
     $window->setDefaultSize(1120, 780);
 
-    new Player($window, $tracks);
+    new Player($window, $tracks, $index);
     $window->present();
 });
 
