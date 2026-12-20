@@ -15,6 +15,9 @@ final class Fingerprint
             return null;
         }
         try {
+            if (in_array($info['fileformat'] ?? null, ['mp4', 'quicktime'], true)) {
+                return self::mediaBoxes($stream);
+            }
             if ('mp3' === ($info['fileformat'] ?? null)) {
                 $start += self::seekHeaderSize($stream, $start);
             }
@@ -30,6 +33,41 @@ final class Fingerprint
         } finally {
             fclose($stream);
         }
+    }
+
+    private static function mediaBoxes($stream) : ?string
+    {
+        // M4A tags can precede or follow the media, depending on the moov box.
+        $length = fstat($stream)['size'];
+        $hash = hash_init('sha256');
+        $found = false;
+        for ($offset = 0; $offset < $length; $offset += $size) {
+            if (0 !== fseek($stream, $offset) || strlen($header = fread($stream, 8)) !== 8) {
+                return null;
+            }
+            $size = unpack('N', $header)[1];
+            $prefix = 8;
+            if (1 === $size) {
+                if (strlen($extended = fread($stream, 8)) !== 8) {
+                    return null;
+                }
+                $size = unpack('J', $extended)[1];
+                $prefix = 16;
+            } elseif (0 === $size) {
+                $size = $length - $offset;
+            }
+            if ($size < $prefix || $size > $length - $offset) {
+                return null;
+            }
+            if ('mdat' === substr($header, 4) && $size > $prefix) {
+                if (hash_update_stream($hash, $stream, $size - $prefix) !== $size - $prefix) {
+                    return null;
+                }
+                $found = true;
+            }
+        }
+
+        return $found ? hash_final($hash) : null;
     }
 
     private static function seekHeaderSize($stream, int $start) : int
