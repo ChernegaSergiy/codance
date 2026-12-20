@@ -6,6 +6,7 @@ namespace Codance\Library;
 
 use Closure;
 use Codance\Playback\Favorites;
+use Codance\Playback\Session;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -22,6 +23,11 @@ final class Index
     public function directory() : string
     {
         return dirname($this->db->query('PRAGMA database_list')->fetch()['file']);
+    }
+
+    public function session() : Session
+    {
+        return new Session($this->db);
     }
 
     public function favorites() : Favorites
