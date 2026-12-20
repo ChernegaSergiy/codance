@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Codance\Audio;
 
+use Codance\Storage\Directories;
 use RuntimeException;
 
 final class DemoAudio
 {
     // Synthesize an original eight-bar loop for each demo track, once per cache.
-    public static function path(int $id, string $dir = __DIR__ . '/../../.cache') : string
+    public static function path(int $id, ?string $dir = null) : string
     {
+        $dir ??= Directories::cache() . '/demo';
         if (! is_dir($dir) && ! @mkdir($dir, 0700, true) && ! is_dir($dir)) {
             throw new RuntimeException('Cannot create audio cache');
         }
