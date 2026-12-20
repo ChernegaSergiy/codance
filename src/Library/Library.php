@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Codance\Library;
 
-use FilesystemIterator;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-
 final class Library
 {
     public static function load(?string $folder) : array
@@ -41,39 +37,24 @@ final class Library
 
     public static function scan(string $folder) : array
     {
+        $folder = realpath($folder) ?: $folder;
         $tracks = [];
-
-        if ('' !== $folder) {
-            $folder = realpath($folder) ?: $folder;
-        }
-
-        $files = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::LEAVES_ONLY,
-            RecursiveIteratorIterator::CATCH_GET_CHILD
-        );
-
-        foreach ($files as $file) {
-            if (! preg_match('/\.(mp3|flac|m4a|ogg|opus|wav)$/i', $file->getFilename())) {
-                continue;
-            }
-
-            $path = $file->getRealPath();
-
-            if (! $path || ! $file->isFile()) {
-                continue;
-            }
-
-            $title = pathinfo($path, PATHINFO_FILENAME);
-            $album = basename(dirname($path));
-            $artist = dirname($path) === $folder ? 'Local music' : basename(dirname($path, 2));
-            $cover = crc32($album . $artist) & 7;
-
-            $tracks[] = compact('title', 'artist', 'album', 'cover', 'path');
+        foreach (Scanner::files($folder) as $path => $stat) {
+            $tracks[] = self::describe($folder, $path);
         }
 
         usort($tracks, fn ($a, $b) => strnatcasecmp($a['path'], $b['path']));
 
         return $tracks;
+    }
+
+    public static function describe(string $folder, string $path) : array
+    {
+        $title = pathinfo($path, PATHINFO_FILENAME);
+        $album = basename(dirname($path));
+        $artist = dirname($path) === $folder ? 'Local music' : basename(dirname($path, 2));
+        $cover = crc32($album . $artist) & 7;
+
+        return compact('title', 'artist', 'album', 'cover', 'path');
     }
 }
