@@ -335,6 +335,26 @@ final class PlayerTest extends TestCase
             $select->invoke($player, 2, [0, 1, 2]);
             self::assertSame('Missing track', array_shift($notices->titles));
             self::assertCount(6, $audio->starts);
+
+            (new ReflectionMethod($player, 'open'))->invoke($player, 'Songs');
+            $queue = $this->value($player, 'queue');
+            $songs = $this->value($player, 'songs');
+            $body = new Gtk\Box();
+            $songs->append($body, [1, 0]);
+            $list = $body->getFirstChild();
+            $list->emit('row-activated', $list->getFirstChild()->getNextSibling());
+            self::assertSame([1, 0], $queue->ids());
+            self::assertSame(0, $queue->current());
+            self::assertSame('first', end($audio->starts));
+
+            $songs->append($body, [1]);
+            $single = $list->getNextSibling();
+            $single->emit('row-activated', $single->getFirstChild());
+            self::assertSame([1], $queue->ids());
+            self::assertSame('second', end($audio->starts));
+            $starts = $audio->starts;
+            ($audio->tick)(true, null);
+            self::assertSame($starts, $audio->starts);
             $window->emit('close-request');
             self::assertTrue($audio->closed);
         });

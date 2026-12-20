@@ -93,7 +93,7 @@ final class SongList
             });
 
             $row->addSuffix($star);
-            $row->addSuffix($this->songMenu($id, $ids));
+            $row->addSuffix($this->songMenu($id));
             $list->append($row);
         }
 
@@ -108,7 +108,7 @@ final class SongList
         ($this->open)($track[$artist ? 'artist' : 'album'], array_keys($matches), true, $artist);
     }
 
-    private function songMenu(int $id, array $ids) : Gtk\MenuButton
+    private function songMenu(int $id) : Gtk\MenuButton
     {
         $menu = new Gtk\MenuButton();
         $menu->setValign(Gtk\Align::CENTER);
@@ -167,9 +167,6 @@ final class SongList
                 ($this->open)('Play queue', null, false);
             }
         };
-        if (($this->page)() !== 'Play queue') {
-            $actions['Replace queue'] = fn () => ($this->select)($id, $ids, true);
-        }
 
         $weak = WeakReference::create($popup);
 

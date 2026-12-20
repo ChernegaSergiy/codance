@@ -93,6 +93,10 @@ final class SongListTest extends TestCase
         $queue->step(-1);
         $remove->emit('clicked');
         self::assertSame([0, 1], $queue->ids());
+        $playNow = $remove->getNextSibling();
+        $playNow->emit('clicked');
+        self::assertSame([2, [0, 2, 1]], array_pop($events));
+        self::assertSame(2, $queue->current());
         $songs->reset();
         $songs->append($body, []);
         self::assertInstanceOf(\Adw\StatusPage::class, $list->getNextSibling());

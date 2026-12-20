@@ -165,13 +165,7 @@ class Player
             fn () : bool => (bool) $this->audio?->loaded(),
             fn () => $this->location[0],
             $this->open(...),
-            function (int $id, array $ids, bool $replace = false) {
-                if (! $replace && 'Play queue' !== ($this->location[0] ?? '')) {
-                    $this->queue->playNow($id);
-                    $ids = $this->queue->ids();
-                }
-                $this->select($id, $ids);
-            },
+            $this->select(...),
             $this->notice(...),
             fn () => $this->saveSession()
         );
