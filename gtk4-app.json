@@ -37,6 +37,7 @@
             "--socket=fallback-x11",
             "--device=dri",
             "--socket=pulseaudio",
+            "--own-name=org.mpris.MediaPlayer2.Codance",
             "--filesystem=xdg-music:ro"
         ]
     },

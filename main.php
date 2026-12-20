@@ -62,6 +62,7 @@ $app->connect('activate', function ($app) use ($tracks, $index, $argument) {
 
     $player = new Player($window, $tracks, $index);
     $window->present();
+    $player->enableMediaControls();
     if ($argument !== '--demo') {
         $player->rescan($argument);
     }

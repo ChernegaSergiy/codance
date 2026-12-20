@@ -7,6 +7,7 @@ namespace Codance\Ui;
 use Adw;
 use Codance\Audio\Audio;
 use Codance\Audio\DemoAudio;
+use Codance\Desktop\Mpris;
 use Codance\Library\Index;
 use Codance\Library\Library;
 use Codance\Library\ScanProcess;
@@ -424,6 +425,66 @@ class Player
         }
     }
 
+    private ?Mpris $media = null;
+
+    public function enableMediaControls() : void
+    {
+        if (! $this->audio || ! getenv('DBUS_SESSION_BUS_ADDRESS')) {
+            return;
+        }
+        try {
+            $this->media = new Mpris($this->mediaCommand(...));
+            $this->update();
+        } catch (Throwable $error) {
+            $this->media?->close();
+            $this->media = null;
+            error_log('MPRIS unavailable: ' . $error->getMessage());
+        }
+    }
+
+    private function mediaCommand(string $action, float $value) : void
+    {
+        if ('Raise' === $action) {
+            $this->window->present();
+        } elseif ('Quit' === $action) {
+            $this->window->close();
+        } elseif ('Volume' === $action) {
+            $this->volume->setValue(max(0, min(1, $value)));
+        } elseif ($this->tracks && $this->audio) {
+            switch ($action) {
+                case 'Play':
+                case 'Pause':
+                case 'PlayPause':
+                    if ('PlayPause' === $action || ('Play' === $action) !== $this->audio->playing) {
+                        $this->command('toggle');
+                    }
+                    break;
+                case 'Stop':
+                    $this->audio->stop();
+                    $this->resume = 0;
+                    $this->resumeAfterScan = false;
+                    $this->saveSession();
+                    $this->refresh();
+                    break;
+                case 'Previous':
+                case 'Next':
+                    $this->command(strtolower($action));
+                    break;
+                case 'Seek':
+                case 'SetPosition':
+                    if ('Seek' === $action) {
+                        $value = max(0, $this->audio->elapsed + $value);
+                    }
+                    if ($this->audio->length > 0 && $value >= 0 && $value <= $this->audio->length) {
+                        $this->command('seek', $value / $this->audio->length);
+                    } elseif ('Seek' === $action && $value > $this->audio->length) {
+                        $this->command('next');
+                    }
+                    break;
+            }
+        }
+    }
+
     private ?Audio $audio = null;
     private Transport $dock;
     private Transport $full;
@@ -498,6 +559,8 @@ class Player
         $this->window->connect('close-request', function () {
             $this->cancelScan();
             $this->saveSession();
+            $this->media?->close();
+            $this->media = null;
             $this->audio?->shutdown();
             return false;
         });
@@ -582,6 +645,7 @@ class Player
                 $this->resume = max(0, min($length, $target));
                 $this->saveSession();
                 $this->update();
+                $this->media?->seeked();
             }
             return;
         }
@@ -607,11 +671,15 @@ class Player
         $this->saveSession();
 
         $this->update();
+        if (in_array($action, ['seek', 'rewind', 'forward'], true)) {
+            $this->media?->seeked();
+        }
     }
 
     private function refresh() : void
     {
         if (! $this->tracks) {
+            $this->update();
             return;
         }
         $this->dock->track($this->tracks[$this->queue->current()]);
@@ -631,6 +699,14 @@ class Player
         if ($this->session && $this->audio && ! $this->audio->loaded()) {
             $this->audio->elapsed = $this->resume;
             $this->audio->length = $this->tracks[$this->queue->current()]['duration'] ?? 0;
+        }
+        if ($this->media && $this->audio) {
+            $id = $this->queue->current();
+            $status = $this->audio->playing ? 'Playing' : ($this->audio->loaded() || $this->resume > 0 ? 'Paused' : 'Stopped');
+            $this->media->update(
+                $this->tracks[$id] ?? null, $id, $status, $this->volume->getValue(),
+                $this->audio->elapsed, $this->audio->length, count($this->queue->ids()) > 1
+            );
         }
         $this->dock->sync($this->audio, $this->repeat, $this->volume->getValue());
         $this->full->sync($this->audio, $this->repeat, $this->volume->getValue());
