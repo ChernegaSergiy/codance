@@ -21,6 +21,7 @@ final class Transport extends Gtk\Box
     private Gtk\Scale $position;
     private Gtk\ProgressBar $loading;
     private Gtk\ToggleButton $repeat;
+    private Gtk\ToggleButton $favorite;
     private Gtk\MenuButton $volume;
     private AlbumCover $art;
     private bool $syncing = false;
@@ -102,6 +103,12 @@ final class Transport extends Gtk\Box
         $this->volume = $this->volumeMenu($volume);
         $extras = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 4);
         $extras->setValign(Gtk\Align::CENTER);
+        if ($large) {
+            $this->favorite = new Gtk\ToggleButton();
+            $this->favorite->addCssClass('flat');
+            $this->favorite->connect('clicked', fn ($button) => $command('favorite', $button->getActive()));
+            $extras->append($this->favorite);
+        }
         $extras->append($this->repeat);
         $extras->append($this->volume);
         $extras->append($this->control('view-list', 'Play queue', 'queue'));
@@ -219,6 +226,13 @@ final class Transport extends Gtk\Box
         $grid->attach($this->duration, 2, 0);
 
         return $grid;
+    }
+
+    public function setFavorite(bool $active) : void
+    {
+        $this->favorite->setActive($active);
+        $this->favorite->setIconName($active ? 'starred-symbolic' : 'non-starred-symbolic');
+        $this->favorite->setTooltipText($active ? 'Remove from Favorites' : 'Add to Favorites');
     }
 
     public function track(array $track) : void

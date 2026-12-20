@@ -378,6 +378,7 @@ class Player
         $this->footer->setVisible('Now playing' !== $name || null !== $ids);
 
         if ('Now playing' === $name && null === $ids) {
+            $this->full->setFavorite($this->favorites->has($this->queue->current()));
             $clamp->setMaximumSize(510);
             $clamp->tightening_threshold = 460;
             $body->append($this->full);
@@ -577,11 +578,15 @@ class Player
             'rewind' => $this->audio?->seek(-10),
             'forward' => $this->audio?->seek(10),
             'seek' => $this->audio?->seek($this->audio->length * $value - $this->audio->elapsed),
+            'favorite' => $this->favorites->set($this->queue->current(), (bool) $value),
             'repeat' => $this->repeat = $value,
             'queue' => $this->open('Play queue'),
             'artist', 'album' => $this->songs->showCollection($this->queue->current(), 'artist' === $action),
             'details' => $this->open('Now playing'),
         };
+        if ('favorite' === $action) {
+            $this->full->setFavorite((bool) $value);
+        }
         $this->saveSession();
 
         $this->update();
@@ -593,6 +598,7 @@ class Player
             return;
         }
         $this->dock->track($this->tracks[$this->queue->current()]);
+        $this->full->setFavorite($this->favorites->has($this->queue->current()));
         $this->full->track($this->tracks[$this->queue->current()]);
         $this->songs->refresh();
 

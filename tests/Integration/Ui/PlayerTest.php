@@ -89,6 +89,12 @@ final class PlayerTest extends TestCase
                 self::assertFalse($audio->loaded());
                 self::assertFalse($audio->playing);
                 self::assertSame(157.123, $audio->elapsed);
+                $star = $this->value($this->value($player, 'full'), 'favorite');
+                $star->emit('clicked');
+                self::assertTrue($index->favorites()->has($b));
+                self::assertSame('starred-symbolic', $star->icon_name);
+                $star->emit('clicked');
+                self::assertFalse($index->favorites()->has($b));
                 self::assertSame(0.4, $this->value($player, 'volume')->getValue());
                 self::assertTrue($this->value($player, 'repeat'));
                 self::assertSame('Now playing', $this->value($player, 'heading')->getTitle());
