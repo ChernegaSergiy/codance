@@ -19,6 +19,7 @@ final class Audio
     public bool $playing = false;
     public float $elapsed = 0;
     public float $length = 0;
+    private int $seekDeadline = 0;
     private ?float $pendingSeek = null;
     private float $volume = 0.65;
 
@@ -63,16 +64,17 @@ final class Audio
                         && $out->cdata > 0
                     ) {
                         $this->length = $out->cdata / 1e9;
-                        if (null !== $this->pendingSeek) {
-                            $target = $this->pendingSeek;
-                            $this->pendingSeek = null;
-                            $this->elapsed = 0;
-                            if ($target < $this->length) {
-                                $this->seek($target);
-                            }
-                            if ($this->playing && ! $this->gst->gst_element_set_state($this->pipeline, 4)) {
-                                throw new RuntimeException('Could not resume audio output');
-                            }
+                    }
+
+                    if (null !== $this->pendingSeek && ($this->length > 0 || hrtime(true) >= $this->seekDeadline)) {
+                        $target = $this->pendingSeek;
+                        $this->pendingSeek = null;
+                        $this->elapsed = 0;
+                        if ($target < $this->length) {
+                            $this->seek($target);
+                        }
+                        if ($this->playing && ! $this->gst->gst_element_set_state($this->pipeline, 4)) {
+                            throw new RuntimeException('Could not resume audio output');
                         }
                     }
 
@@ -122,6 +124,7 @@ final class Audio
         $this->volume($this->volume);
         if ($resume > 0) {
             // Preroll in PAUSED so the beginning is never audible before the seek.
+            $this->seekDeadline = hrtime(true) + 5000000000;
             $this->pendingSeek = $this->elapsed = $resume;
             $this->playing = true;
             if (! $this->gst->gst_element_set_state($this->pipeline, 3)) {

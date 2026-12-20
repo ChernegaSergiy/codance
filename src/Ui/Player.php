@@ -128,10 +128,13 @@ class Player
             return;
         }
         try {
+            if ($this->audio?->loaded()) {
+                $this->resume = $this->audio->elapsed;
+            }
             $this->session->save(
                 $this->queue,
                 $this->tracks[$this->queue->current()],
-                $this->audio?->loaded() ? $this->audio->elapsed : $this->resume,
+                $this->resume,
                 $this->volume->getValue(),
                 $this->repeat,
                 $this->location,
@@ -494,11 +497,11 @@ class Player
         }
 
         try {
+            $this->resume = $resume;
             $this->audio->start(
                 $this->tracks[$this->queue->current()]['path'] ?? DemoAudio::path($this->queue->current()),
                 $resume
             );
-            $this->resume = 0;
             $this->saveSession(true);
         } catch (Throwable $e) {
             $this->notice($e->getMessage());
