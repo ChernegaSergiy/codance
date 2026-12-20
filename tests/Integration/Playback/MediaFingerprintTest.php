@@ -17,6 +17,8 @@ final class MediaFingerprintTest extends TestCase
         yield 'MP3' => ['mp3', 'libmp3lame'];
         yield 'FLAC' => ['flac', 'flac'];
         yield 'M4A' => ['m4a', 'aac'];
+        yield 'Ogg Vorbis' => ['ogg', 'libvorbis'];
+        yield 'Opus' => ['opus', 'libopus'];
         yield 'WAV' => ['wav', 'pcm_s16le'];
     }
 

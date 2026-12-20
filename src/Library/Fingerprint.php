@@ -15,6 +15,9 @@ final class Fingerprint
             return null;
         }
         try {
+            if ('ogg' === ($info['fileformat'] ?? null)) {
+                return self::oggPackets($stream);
+            }
             if (in_array($info['fileformat'] ?? null, ['mp4', 'quicktime'], true)) {
                 return self::mediaBoxes($stream);
             }
@@ -33,6 +36,63 @@ final class Fingerprint
         } finally {
             fclose($stream);
         }
+    }
+
+    private static function oggPackets($stream) : ?string
+    {
+        // Page boundaries, checksums and stream serials can change on remux.
+        // Both Vorbis and Opus put comments in the second logical packet.
+        $hash = hash_init('sha256');
+        $packets = [];
+        $found = false;
+        while ('' !== ($header = fread($stream, 27))) {
+            if (27 !== strlen($header) || ! str_starts_with($header, 'OggS')) {
+                return null;
+            }
+            $serial = substr($header, 14, 4);
+            $count = ord($header[26]);
+            if (! $count) {
+                continue;
+            }
+            $table = fread($stream, $count);
+            if (strlen($table) !== $count) {
+                return null;
+            }
+            $sizes = unpack('C*', $table);
+            $length = array_sum($sizes);
+            $data = $length ? fread($stream, $length) : '';
+            if (strlen($data) !== $length) {
+                return null;
+            }
+
+            if (ord($header[5]) & 2) {
+                if (str_starts_with($data, 'OpusHead')) {
+                    $packets[$serial] = [0, 2];
+                } elseif (str_starts_with($data, "\x01vorbis")) {
+                    $packets[$serial] = [0, 3];
+                }
+            }
+            if (! isset($packets[$serial])) {
+                continue;
+            }
+            [$packet, $headers] = $packets[$serial];
+            $offset = 0;
+            foreach ($sizes as $size) {
+                if (1 !== $packet) {
+                    hash_update($hash, substr($data, $offset, $size));
+                    if ($packet >= $headers && $size) {
+                        $found = true;
+                    }
+                }
+                $offset += $size;
+                if ($size < 255) {
+                    ++$packet;
+                }
+            }
+            $packets[$serial][0] = $packet;
+        }
+
+        return $found ? hash_final($hash) : null;
     }
 
     private static function mediaBoxes($stream) : ?string
