@@ -52,7 +52,7 @@ final class Library
         return $tracks;
     }
 
-    public static function describe(string $folder, string $path) : array
+    public static function describe(string $folder, string $path, ?string $previous = null) : array
     {
         $info = [];
         if (is_readable($path) && filesize($path) > 0) {
@@ -85,6 +85,11 @@ final class Library
 
         $fingerprint = Fingerprint::compute($path, $info);
 
-        return compact('title', 'artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number', 'fingerprint');
+        $track = compact('title', 'artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number', 'fingerprint');
+        if (null !== $previous && $previous !== $fingerprint && Fingerprint::compute($path, $info, true) === $previous) {
+            $track['legacy_fingerprint'] = $previous;
+        }
+
+        return $track;
     }
 }

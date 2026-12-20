@@ -6,7 +6,7 @@ namespace Codance\Library;
 
 final class Fingerprint
 {
-    public static function compute(string $path, array $info) : ?string
+    public static function compute(string $path, array $info, bool $legacy = false) : ?string
     {
         // Hash the media range reported by getID3, excluding leading and trailing tags.
         $start = (int) ($info['avdataoffset'] ?? 0);
@@ -15,13 +15,13 @@ final class Fingerprint
             return null;
         }
         try {
-            if ('ogg' === ($info['fileformat'] ?? null)) {
+            if (! $legacy && 'ogg' === ($info['fileformat'] ?? null)) {
                 return self::oggPackets($stream);
             }
-            if (in_array($info['fileformat'] ?? null, ['mp4', 'quicktime'], true)) {
+            if (! $legacy && in_array($info['fileformat'] ?? null, ['mp4', 'quicktime'], true)) {
                 return self::mediaBoxes($stream);
             }
-            if ('mp3' === ($info['fileformat'] ?? null)) {
+            if (! $legacy && 'mp3' === ($info['fileformat'] ?? null)) {
                 $start += self::seekHeaderSize($stream, $start);
             }
             if ($start >= $end) {

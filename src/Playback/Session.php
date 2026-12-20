@@ -42,7 +42,8 @@ final class Session
         $track = $tracks[$selected] ?? [];
         $seconds = max(0, $this->state['milliseconds'] ?? 0) / 1000;
         if ($selected !== $current || empty($track['fingerprint'])
-            || $track['fingerprint'] !== ($this->state['fingerprint'] ?? null)
+            || empty($this->state['fingerprint'])
+            || ! in_array($this->state['fingerprint'], [$track['fingerprint'], $track['legacy_fingerprint'] ?? null], true)
             || (! empty($track['duration']) && $seconds >= $track['duration'])) {
             $seconds = 0.0;
         }

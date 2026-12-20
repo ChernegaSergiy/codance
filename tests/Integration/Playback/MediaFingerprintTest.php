@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Codance\Tests\Integration\Playback;
 
+use Codance\Library\Fingerprint;
 use Codance\Library\Index;
 use Codance\Playback\Queue;
 use Codance\Storage\Database;
@@ -26,7 +27,8 @@ final class MediaFingerprintTest extends TestCase
     public function testOnlyAudioChangesResetThePosition(string $extension, string $codec) : void
     {
         $root = sys_get_temp_dir() . '/codance-' . bin2hex(random_bytes(6));
-        $index = new Index(Database::open($root));
+        $db = Database::open($root);
+        $index = new Index($db);
         $file = "$root/song.$extension";
         $copy = "$root/edited.$extension";
         try {
@@ -38,6 +40,16 @@ final class MediaFingerprintTest extends TestCase
             $id = array_key_first($tracks);
             self::assertNotEmpty($tracks[$id]['fingerprint']);
             self::assertSame('First', $tracks[$id]['title']);
+            $legacy = Fingerprint::compute($file, (new \getID3())->analyze($file), true);
+            $db->prepare('UPDATE tracks SET fingerprint = ?, ctime = NULL')->execute([$legacy]);
+            $original = $tracks[$id]['fingerprint'];
+            $tracks[$id]['fingerprint'] = $legacy;
+            $index->session()->save(new Queue([$id]), $tracks[$id], 0.375, 0.5, false, []);
+
+            $index->refresh();
+            $tracks = $index->tracks();
+            self::assertSame($original, $tracks[$id]['fingerprint']);
+            self::assertSame(0.375, $index->session()->restore($tracks)['seconds']);
             $index->session()->save(new Queue([$id]), $tracks[$id], 0.375, 0.5, false, []);
 
             $metadata = in_array($extension, ['opus', 'ogg'], true) ? '-metadata:s:a:0' : '-metadata';
@@ -57,7 +69,7 @@ final class MediaFingerprintTest extends TestCase
             self::assertNotSame($tracks[$id]['fingerprint'], $replacement[$id]['fingerprint']);
             self::assertSame(0.0, $index->session()->restore($replacement)['seconds']);
         } finally {
-            unset($index);
+            unset($index, $db);
             foreach (glob("$root/*") as $path) {
                 unlink($path);
             }
