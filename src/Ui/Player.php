@@ -38,7 +38,7 @@ class Player
     public function __construct(private Adw\ApplicationWindow $window, private array $tracks)
     {
         $this->queue = new Queue(array_keys($tracks));
-        $this->favorites = new Favorites(null === $tracks[0]['path'] ? [0, 4, 6, 12, 19] : []);
+        $this->favorites = new Favorites(null === reset($tracks)['path'] ? [0, 4, 6, 12, 19] : []);
 
         $this->songs = new SongList(
             $tracks,

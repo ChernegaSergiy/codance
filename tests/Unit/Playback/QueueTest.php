@@ -9,6 +9,15 @@ use PHPUnit\Framework\TestCase;
 
 final class QueueTest extends TestCase
 {
+    public function testIndexedQueueStartsWithTheFirstAvailableTrack() : void
+    {
+        $queue = new Queue([25, 4, 53]);
+        self::assertSame(25, $queue->current());
+        self::assertTrue($queue->step(1));
+        self::assertSame(4, $queue->current());
+        self::assertFalse((new Queue([]))->step(1));
+    }
+
     public function testSteppingRespectsBothBoundaries() : void
     {
         $queue = new Queue([0, 1, 2, 3]);

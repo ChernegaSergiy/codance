@@ -7,9 +7,12 @@ namespace Codance\Playback;
 /** The play order and the track that is current in it. */
 final class Queue
 {
-    private int $current = 0;
+    private int $current;
 
-    public function __construct(private array $ids) {}
+    public function __construct(private array $ids)
+    {
+        $this->current = $ids[0] ?? 0;
+    }
 
     public function ids() : array
     {
@@ -52,7 +55,7 @@ final class Queue
         $index = array_search($this->current, $this->ids) + $delta;
         $count = count($this->ids);
 
-        if (! $wrap && ($index < 0 || $index >= $count)) {
+        if (0 === $count || (! $wrap && ($index < 0 || $index >= $count))) {
             return false;
         }
 
