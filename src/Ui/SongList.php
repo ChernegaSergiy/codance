@@ -93,7 +93,7 @@ final class SongList
             });
 
             $row->addSuffix($star);
-            $row->addSuffix($this->songMenu($id));
+            $row->addSuffix($this->songMenu($id, $ids));
             $list->append($row);
         }
 
@@ -108,7 +108,7 @@ final class SongList
         ($this->open)($track[$artist ? 'artist' : 'album'], array_keys($matches), true, $artist);
     }
 
-    private function songMenu(int $id) : Gtk\MenuButton
+    private function songMenu(int $id, array $ids) : Gtk\MenuButton
     {
         $menu = new Gtk\MenuButton();
         $menu->setValign(Gtk\Align::CENTER);
@@ -150,6 +150,25 @@ final class SongList
                 $this->queueChanged?->__invoke();
                 ($this->open)('Play queue', null, false);
             };
+        }
+
+        $actions['Play now'] = function () use ($id) {
+            $this->queue->playNow($id);
+            ($this->select)($id, $this->queue->ids());
+        };
+        $actions['Add to queue'] = function () use ($id) {
+            if (! $this->queue->append($id)) {
+                ($this->notice)('This song is already selected');
+                return;
+            }
+            $this->queueChanged?->__invoke();
+            ($this->notice)('Queued: ' . $this->tracks[$id]['title']);
+            if (($this->page)() === 'Play queue') {
+                ($this->open)('Play queue', null, false);
+            }
+        };
+        if (($this->page)() !== 'Play queue') {
+            $actions['Replace queue'] = fn () => ($this->select)($id, $ids, true);
         }
 
         $weak = WeakReference::create($popup);

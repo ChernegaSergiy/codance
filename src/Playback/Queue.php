@@ -44,6 +44,28 @@ final class Queue
         return true;
     }
 
+    public function playNow(int $id) : void
+    {
+        $this->playNext($id);
+        $this->current = $id;
+    }
+
+    public function append(int $id) : bool
+    {
+        if ($this->current === $id) {
+            return false;
+        }
+        $this->remove($id);
+        $this->ids[] = $id;
+
+        return true;
+    }
+
+    public function clearUpcoming() : void
+    {
+        $this->ids = array_slice($this->ids, 0, array_search($this->current, $this->ids, true) + 1);
+    }
+
     public function remove(int $id) : void
     {
         $this->ids = array_values(array_diff($this->ids, [$id]));

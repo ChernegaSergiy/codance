@@ -164,7 +164,13 @@ class Player
             fn () : bool => (bool) $this->audio?->loaded(),
             fn () => $this->location[0],
             $this->open(...),
-            $this->select(...),
+            function (int $id, array $ids, bool $replace = false) {
+                if (! $replace && 'Play queue' !== ($this->location[0] ?? '')) {
+                    $this->queue->playNow($id);
+                    $ids = $this->queue->ids();
+                }
+                $this->select($id, $ids);
+            },
             $this->notice(...),
             fn () => $this->saveSession()
         );
@@ -405,6 +411,15 @@ class Player
                 default => array_keys($this->tracks)
             };
 
+            if ('Play queue' === $name && end($ids) !== $this->queue->current()) {
+                $clear = new Gtk\Button('Clear upcoming');
+                $clear->setHalign(Gtk\Align::END);
+                $clear->connect('clicked', function () {
+                    $this->queue->clearUpcoming();
+                    $this->open('Play queue', null, false);
+                });
+                $body->append($clear);
+            }
             $this->songs->append($body, $ids);
         }
     }

@@ -9,6 +9,19 @@ use PHPUnit\Framework\TestCase;
 
 final class QueueTest extends TestCase
 {
+    public function testPlayNowPreservesUpcomingTracks() : void
+    {
+        $queue = new Queue([3, 8, 15]);
+        $queue->playNow(27);
+        self::assertSame(27, $queue->current());
+        self::assertSame([3, 27, 8, 15], $queue->ids());
+        self::assertTrue($queue->append(8));
+        self::assertSame([3, 27, 15, 8], $queue->ids());
+        self::assertFalse($queue->append(27));
+        $queue->clearUpcoming();
+        self::assertSame([3, 27], $queue->ids());
+    }
+
     public function testIndexedQueueStartsWithTheFirstAvailableTrack() : void
     {
         $queue = new Queue([25, 4, 53]);
