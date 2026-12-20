@@ -27,7 +27,7 @@ A small desktop music player built with PHP, GTK 4 and libadwaita. Browse a loca
 - **Local Library**: Browse albums, artists and songs from multiple folders in a persistent SQLite library.
 - **Search**: Find tracks by title, artist or album as you type.
 - **Playback**: Shuffle an album, repeat a track or skip ten seconds in either direction.
-- **Queue and Favorites**: Pick what plays next, remove upcoming tracks and star songs for the current session.
+- **Queue and Favorites**: Pick what plays next, remove upcoming tracks and save favorite songs in your library.
 - **Adaptive Layout**: Keep playback controls within reach as the sidebar folds into an overlay on narrow windows.
 
 ## Run
@@ -120,7 +120,11 @@ At 800 pixels wide or less the sidebar becomes an overlay. The transport stays c
 
 ## Local files and scope
 
-Codance scans MP3, FLAC, M4A, Ogg, Opus and WAV files recursively. Organize files as `Artist/Album/Track.ext` for the best labels. This prototype derives titles from file names and assigns artwork from its bundled illustrations. It does not read embedded metadata. Favorites and the queue last for the current session. Demo audio is generated on first play and cached in `$XDG_CACHE_HOME/codance/demo/` (normally `~/.cache/codance/demo/`). Music files stay untouched.
+Codance scans MP3, FLAC, M4A, Ogg, Opus and WAV files recursively. Codance reads embedded tags and falls back to `Artist/Album/Track.ext` for missing labels. It caches embedded JPEG and PNG covers in `$XDG_CACHE_HOME/codance/covers/` (normally `~/.cache/codance/covers/`). For tracks without embedded artwork, place `cover.jpg`, `folder.jpg` or `front.png` beside the music files.
+
+Your library saves favorites in the order you star them. Removing a folder from the library also removes its favorites. Temporarily unavailable folders keep their favorites. The queue, demo favorites and favorites from folders opened directly on the command line last for one session.
+
+Demo audio is generated on first play and cached in `$XDG_CACHE_HOME/codance/demo/` (normally `~/.cache/codance/demo/`). Music files stay untouched.
 
 The `.album-cover` rule in [style.css](resources/style.css) sets the corner radius to 5.5% of the cover size.
 
