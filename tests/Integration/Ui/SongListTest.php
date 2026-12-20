@@ -17,6 +17,8 @@ final class SongListTest extends TestCase
     {
         self::assertTrue(\Adw\init());
         $tracks = Library::demo();
+        $tracks[2]['album_artist'] = $tracks[2]['artist'];
+        $tracks[2]['artist'] = 'Sunroom, Guest';
         $queue = new Queue([0, 1, 2]);
         $favorites = new Favorites();
         $page = 'Play queue';
@@ -74,7 +76,7 @@ final class SongListTest extends TestCase
 
         $artist = $album->getNextSibling();
         $artist->emit('clicked');
-        self::assertSame(['Sunroom', [0, 1, 2, 12, 13, 14], true, true], array_pop($events));
+        self::assertSame(['Sunroom, Guest', [2], true, true], array_pop($events));
         $remove = $artist->getNextSibling();
         $queue->step(1);
         $songs->refresh();

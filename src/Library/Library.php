@@ -11,6 +11,11 @@ final class Library
         return null === $folder ? self::demo() : self::scan($folder);
     }
 
+    public static function albumKey(array $track) : string
+    {
+        return serialize([$track['album_artist'] ?? $track['artist'], $track['album']]);
+    }
+
     public static function demo() : array
     {
         $albums = [

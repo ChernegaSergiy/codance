@@ -18,6 +18,7 @@ final class SearchTest extends TestCase
     {
         self::assertTrue(\Adw\init());
         $tracks = Library::demo();
+        $tracks[0]['album_artist'] = 'Various Artists';
         $noop = static fn () => null;
         $songs = new SongList(
             $tracks,
@@ -36,7 +37,7 @@ final class SearchTest extends TestCase
         $entry = $body->getFirstChild();
         $results = $entry->getNextSibling();
 
-        foreach ([' tidal GLASS ' => 1, 'Amber Coast' => 3, 'Sunroom' => 6, '' => 24] as $query => $expected) {
+        foreach ([' tidal GLASS ' => 1, 'Amber Coast' => 3, 'Sunroom' => 6, 'Various Artists' => 1, '' => 24] as $query => $expected) {
             $entry->setText($query);
             $entry->emit('search-changed');
             $rows = 0;

@@ -46,7 +46,7 @@ final class Collection
         $meta = new Gtk\Box(Gtk\Orientation::VERTICAL, 12);
         $meta->setHalign(Gtk\Align::CENTER);
         $this->heading->setSubtitle(
-            ($isArtist ? 'Artist collection' : $t['artist']) . ' · ' . CountFormatter::format(count($ids), 'song')
+            ($isArtist ? 'Artist collection' : ($t['album_artist'] ?? $t['artist'])) . ' · ' . CountFormatter::format(count($ids), 'song')
         );
 
         $actions = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 8);

@@ -17,6 +17,7 @@ final class BrowseTest extends TestCase
             ['artist' => "A\nB", 'album' => 'C', 'cover' => 0],
             ['artist' => 'A', 'album' => "B\nC", 'cover' => 1],
             ['artist' => "A\nB", 'album' => 'D', 'cover' => 2],
+            ['artist' => 'A', 'album_artist' => "A\nB", 'album' => 'C', 'cover' => 0],
         ];
         $heading = new \Adw\WindowTitle();
         $selection = [];
@@ -26,15 +27,15 @@ final class BrowseTest extends TestCase
 
         $body = new Gtk\Box();
         $browse->build($body, 'Albums');
-        self::assertSame('3 albums · 3 songs', $heading->getSubtitle());
+        self::assertSame('3 albums · 4 songs', $heading->getSubtitle());
         $cards = $this->cardButtons($body);
         self::assertCount(3, $cards);
         $cards[0]->emit('clicked');
-        self::assertSame(['C', [0], false], $selection);
+        self::assertSame(['C', [0, 3], false], $selection);
 
         $body = new Gtk\Box();
         $browse->build($body, 'Artists');
-        self::assertSame('2 artists · 3 songs', $heading->getSubtitle());
+        self::assertSame('2 artists · 4 songs', $heading->getSubtitle());
         $cards = $this->cardButtons($body);
         self::assertCount(2, $cards);
         $cards[0]->emit('clicked');

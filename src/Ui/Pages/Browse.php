@@ -7,6 +7,7 @@ namespace Codance\Ui\Pages;
 use Adw;
 use Closure;
 use Codance\Library\Artwork;
+use Codance\Library\Library;
 use Codance\Ui\AlbumCover;
 use Codance\Ui\CountFormatter;
 use Codance\Ui\EllipsizedLabel;
@@ -22,7 +23,7 @@ final class Browse
         $groups = [];
 
         foreach ($this->tracks as $id => $t) {
-            $key = 'Albums' === $name ? serialize([$t['artist'], $t['album']]) : $t['artist'];
+            $key = 'Albums' === $name ? Library::albumKey($t) : $t['artist'];
             $groups[$key][] = $id;
         }
 
@@ -51,7 +52,7 @@ final class Browse
             $caption->setXalign(0.5);
             $card->append($caption);
 
-            $subtitle = new EllipsizedLabel('Albums' === $name ? $t['artist'] : CountFormatter::format(count($group), 'song'), 'dim-label');
+            $subtitle = new EllipsizedLabel('Albums' === $name ? ($t['album_artist'] ?? $t['artist']) : CountFormatter::format(count($group), 'song'), 'dim-label');
             $subtitle->setXalign(0.5);
             $card->append($subtitle);
 

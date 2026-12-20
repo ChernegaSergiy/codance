@@ -31,7 +31,8 @@ final class Search
             $q = trim($this->query);
             $find = function_exists('mb_stripos') ? 'mb_stripos' : 'stripos';
             $matches = array_filter($this->tracks, fn ($t) =>
-                false !== $find($t['title'] . ' ' . $t['artist'] . ' ' . $t['album'], $q));
+                false !== $find($t['title'] . ' ' . $t['artist'] . ' ' . $t['album'], $q)
+                || false !== $find($t['album_artist'] ?? '', $q));
 
             if (! $matches && '' !== $q) {
                 $results->append(new \Adw\StatusPage(['title' => 'No Results Found', 'icon-name' => 'system-search-symbolic']));

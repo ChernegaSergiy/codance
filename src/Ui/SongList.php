@@ -6,6 +6,7 @@ namespace Codance\Ui;
 
 use Adw;
 use Closure;
+use Codance\Library\Library;
 use Codance\Playback\Favorites;
 use Codance\Playback\Queue;
 use Gtk;
@@ -103,8 +104,10 @@ final class SongList
     public function showCollection(int $id, bool $artist) : void
     {
         $track = $this->tracks[$id];
-        $matches = array_filter($this->tracks, fn ($song) =>
-            $song['artist'] === $track['artist'] && ($artist || $song['album'] === $track['album']));
+        $key = $artist ? null : Library::albumKey($track);
+        $matches = array_filter($this->tracks, fn ($song) => $artist
+            ? $song['artist'] === $track['artist']
+            : Library::albumKey($song) === $key);
         ($this->open)($track[$artist ? 'artist' : 'album'], array_keys($matches), true, $artist);
     }
 
