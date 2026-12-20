@@ -100,6 +100,14 @@ final class SongList
         $body->append($list);
     }
 
+    public function showCollection(int $id, bool $artist) : void
+    {
+        $track = $this->tracks[$id];
+        $matches = array_filter($this->tracks, fn ($song) =>
+            $song['artist'] === $track['artist'] && ($artist || $song['album'] === $track['album']));
+        ($this->open)($track[$artist ? 'artist' : 'album'], array_keys($matches), true, $artist);
+    }
+
     private function songMenu(int $id) : Gtk\MenuButton
     {
         $menu = new Gtk\MenuButton();
@@ -127,13 +135,8 @@ final class SongList
                     ($this->open)('Play queue', null, false);
                 }
             },
-            'Show album' => function () use ($id) {
-                $t = $this->tracks[$id];
-                $album = array_filter($this->tracks, fn ($song) =>
-                    $song['album'] === $t['album'] && $song['artist'] === $t['artist']);
-
-                ($this->open)($t['album'], array_keys($album));
-            },
+            'Show album' => fn () => $this->showCollection($id, false),
+            'Show artist' => fn () => $this->showCollection($id, true),
         ];
 
         if (($this->page)() === 'Play queue' && $id !== $this->queue->current()) {

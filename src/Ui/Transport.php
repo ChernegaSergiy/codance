@@ -14,6 +14,7 @@ final class Transport extends Gtk\Box
 {
     private Gtk\Label $title;
     private Gtk\Label $artist;
+    private Gtk\Label $album;
     private Gtk\Label $elapsed;
     private Gtk\Label $duration;
     private Gtk\Button $play;
@@ -47,7 +48,28 @@ final class Transport extends Gtk\Box
             $line->setXalign($large ? 0.5 : 0);
             $line->max_width_chars = $large ? 32 : 22;
             $line->single_line_mode = true;
-            $metadata->append($line);
+            if (! $large || $line === $this->title) {
+                $metadata->append($line);
+            }
+        }
+
+        if ($large) {
+            $links = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 2);
+            $links->setHalign(Gtk\Align::CENTER);
+            $this->album = new EllipsizedLabel('', 'dim-label');
+            foreach (['artist' => $this->artist, 'album' => $this->album] as $action => $label) {
+                $label->max_width_chars = 18;
+                $button = new Gtk\Button();
+                $button->addCssClass('flat');
+                $button->setChild($label);
+                $button->setTooltipText('Show ' . $action);
+                $button->connect('clicked', fn () => $command($action));
+                $links->append($button);
+                if ('artist' === $action) {
+                    $links->append(new Gtk\Label('·'));
+                }
+            }
+            $metadata->append($links);
         }
 
         $buttons = new Gtk\Box(Gtk\Orientation::HORIZONTAL, $large ? 14 : 6);
@@ -202,7 +224,10 @@ final class Transport extends Gtk\Box
     public function track(array $track) : void
     {
         $this->title->setText($track['title']);
-        $this->artist->setText($track['artist'] . ($this->large ? ' · ' . $track['album'] : ''));
+        $this->artist->setText($track['artist']);
+        if ($this->large) {
+            $this->album->setText($track['album']);
+        }
 
         $this->art->setCover($track['cover']);
     }

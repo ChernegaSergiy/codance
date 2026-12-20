@@ -579,6 +579,7 @@ class Player
             'seek' => $this->audio?->seek($this->audio->length * $value - $this->audio->elapsed),
             'repeat' => $this->repeat = $value,
             'queue' => $this->open('Play queue'),
+            'artist', 'album' => $this->songs->showCollection($this->queue->current(), 'artist' === $action),
             'details' => $this->open('Now playing'),
         };
         $this->saveSession();

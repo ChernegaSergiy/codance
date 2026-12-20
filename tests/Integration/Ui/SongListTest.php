@@ -70,9 +70,12 @@ final class SongListTest extends TestCase
 
         $album = $next->getNextSibling();
         $album->emit('clicked');
-        self::assertSame(['Amber Coast', [0, 1, 2]], array_pop($events));
+        self::assertSame(['Amber Coast', [0, 1, 2], true, false], array_pop($events));
 
-        $remove = $album->getNextSibling();
+        $artist = $album->getNextSibling();
+        $artist->emit('clicked');
+        self::assertSame(['Sunroom', [0, 1, 2, 12, 13, 14], true, true], array_pop($events));
+        $remove = $artist->getNextSibling();
         $queue->step(1);
         $songs->refresh();
         self::assertSame([true, false, false], $visibility());
