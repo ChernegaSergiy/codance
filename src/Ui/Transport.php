@@ -17,6 +17,7 @@ final class Transport extends Gtk\Box
     private Gtk\Label $artist;
     private Gtk\Box $guestLink;
     private array $performerLabels = [];
+    private array $avatars = [];
     private Adw\ButtonContent|Gtk\Label $album;
     private Gtk\Label $elapsed;
     private Gtk\Label $duration;
@@ -263,7 +264,17 @@ final class Transport extends Gtk\Box
         $button = new Gtk\Button();
         $button->addCssClass('flat');
         $button->addCssClass('now-playing-link');
-        $button->setChild($label);
+        if (class_exists(Adw\Avatar::class)) {
+            $avatar = new Adw\Avatar(['size' => 18]);
+            $avatar->setShowInitials(true);
+            $this->avatars[$index] = $avatar;
+            $content = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 4);
+            $content->append($avatar);
+            $content->append($label);
+            $button->setChild($content);
+        } else {
+            $button->setChild($label);
+        }
         $button->setTooltipText('Show artist');
         $command = $this->command;
         $button->connect('clicked', fn () => $command('artist', $label->getText()));
@@ -278,6 +289,9 @@ final class Transport extends Gtk\Box
             $artists = Library::artists($track);
             foreach ($this->performerLabels as $index => $label) {
                 $label->setText($artists[$index] ?? '');
+                if (isset($this->avatars[$index])) {
+                    $this->avatars[$index]->setText($artists[$index] ?? null);
+                }
             }
             $this->guestLink->setVisible(isset($artists[1]));
             if ($this->album instanceof Adw\ButtonContent) {

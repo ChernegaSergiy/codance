@@ -112,7 +112,11 @@ final class TransportTest extends TestCase
         $transport->track($track);
         $links = [];
         $separator = null;
+        $avatars = [];
         foreach (self::controls($transport) as $widget) {
+            if ($widget instanceof Adw\Avatar) {
+                $avatars[] = $widget;
+            }
             if ($widget instanceof Gtk\Label && '·' === $widget->getText()) {
                 $separator = $widget;
             }
@@ -124,6 +128,9 @@ final class TransportTest extends TestCase
                 }
             }
         }
+        if (class_exists(Adw\Avatar::class)) {
+            self::assertSame(['Band', 'Guest'], array_map(static fn ($avatar) => $avatar->getText(), $avatars));
+        }
         self::assertNotNull($separator);
         self::assertSame($links['Guest']->getParent(), $separator->getParent());
         foreach (['Band', 'Guest', 'Record'] as $name) {
@@ -133,6 +140,10 @@ final class TransportTest extends TestCase
         self::assertTrue($links['Guest']->getParent()->getVisible());
         $transport->track(['artist' => 'Solo'] + $track);
         self::assertFalse($links['Guest']->getParent()->getVisible());
+        if ($avatars) {
+            self::assertSame('Solo', $avatars[0]->getText());
+            self::assertSame('', $avatars[1]->getText());
+        }
         $links['Band']->emit('clicked');
         self::assertSame(['artist', 'Solo'], end($actions));
     }
