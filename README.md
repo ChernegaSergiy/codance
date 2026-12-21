@@ -126,6 +126,8 @@ At 800 pixels wide or less the sidebar becomes an overlay. The transport stays c
 
 Codance scans MP3, FLAC, M4A, Ogg, Opus and WAV files recursively. Codance reads embedded tags and falls back to `Artist/Album/Track.ext` for missing labels. It caches embedded JPEG and PNG covers in `$XDG_CACHE_HOME/codance/covers/` (normally `~/.cache/codance/covers/`). For tracks without embedded artwork, place `cover.jpg`, `folder.jpg` or `front.png` beside the music files.
 
+Now Playing uses embedded performer photos before falling back to `artist.jpg` beside the tracks, then to initials. Use a folder with a single primary artist for `artist.jpg`. Codance shares the photo across that artist’s tracks after a rescan. For collaborations, set the picture description to the credited performer’s name. Portraits stay local.
+
 Your library saves favorites in the order you star them. Removing a folder from the library also removes its favorites. Temporarily unavailable folders keep their favorites. Demo mode and folders opened directly on the command line keep their own temporary queue and favorites.
 
 ### Resume playback
