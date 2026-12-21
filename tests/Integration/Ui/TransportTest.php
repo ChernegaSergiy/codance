@@ -127,6 +127,18 @@ final class TransportTest extends TestCase
         if (class_exists(Adw\Avatar::class)) {
             self::assertSame(['Band', 'Guest'], array_map(static fn ($avatar) => $avatar->getText(), $avatars));
             self::assertSame([24, 24], array_map(static fn ($avatar) => $avatar->getSize(), $avatars));
+            $path = tempnam(sys_get_temp_dir(), 'codance-portrait-');
+            try {
+                file_put_contents($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+                $transport->track(['photos' => [1 => $path]] + $track);
+                self::assertNull($avatars[0]->getCustomImage());
+                self::assertNotNull($avatars[1]->getCustomImage());
+                $transport->track(['photos' => [$path]] + $track);
+                self::assertNotNull($avatars[0]->getCustomImage());
+                self::assertNull($avatars[1]->getCustomImage());
+            } finally {
+                unlink($path);
+            }
         }
         foreach (['Band', 'Guest', 'Record'] as $name) {
             $links[$name]->emit('clicked');
@@ -136,6 +148,7 @@ final class TransportTest extends TestCase
         $transport->track(['artist' => 'Solo'] + $track);
         self::assertFalse($links['Guest']->getVisible());
         if ($avatars) {
+            self::assertNull($avatars[0]->getCustomImage());
             self::assertSame('Solo', $avatars[0]->getText());
             self::assertSame('', $avatars[1]->getText());
         }
