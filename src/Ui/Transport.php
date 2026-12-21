@@ -15,7 +15,7 @@ final class Transport extends Gtk\Box
 {
     private Gtk\Label $title;
     private Gtk\Label $artist;
-    private Gtk\Box $guestLink;
+    private Gtk\Button $guestLink;
     private array $performerLabels = [];
     private array $avatars = [];
     private Adw\ButtonContent|Gtk\Label $album;
@@ -56,17 +56,15 @@ final class Transport extends Gtk\Box
             if (class_exists(Adw\WrapBox::class)) {
                 $artists = new Adw\WrapBox();
                 $artists->setAlign(0.5);
-                $artists->setChildSpacing(0);
+                $artists->setChildSpacing(6);
                 $artists->setLineSpacing(4);
                 $artists->setWrapPolicy(Adw\WrapPolicy::NATURAL);
             } else {
-                $artists = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 0);
+                $artists = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 6);
                 $artists->setHalign(Gtk\Align::CENTER);
             }
             $artists->append($this->performerButton(0));
-            $this->guestLink = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 0);
-            $this->guestLink->append(new Gtk\Label('·'));
-            $this->guestLink->append($this->performerButton(1));
+            $this->guestLink = $this->performerButton(1);
             $this->guestLink->setVisible(false);
             $artists->append($this->guestLink);
             $metadata->append($artists);
@@ -263,12 +261,11 @@ final class Transport extends Gtk\Box
 
         $button = new Gtk\Button();
         $button->addCssClass('flat');
-        $button->addCssClass('now-playing-link');
         if (class_exists(Adw\Avatar::class)) {
-            $avatar = new Adw\Avatar(['size' => 18]);
+            $avatar = new Adw\Avatar(['size' => 24]);
             $avatar->setShowInitials(true);
             $this->avatars[$index] = $avatar;
-            $content = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 4);
+            $content = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 6);
             $content->append($avatar);
             $content->append($label);
             $button->setChild($content);
