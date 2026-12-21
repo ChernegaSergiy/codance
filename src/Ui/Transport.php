@@ -18,6 +18,7 @@ final class Transport extends Gtk\Box
     private Gtk\Button $guestLink;
     private array $performerLabels = [];
     private array $avatars = [];
+    private array $portraits = [];
     private Adw\ButtonContent|Gtk\Label $album;
     private Gtk\Label $elapsed;
     private Gtk\Label $duration;
@@ -287,7 +288,19 @@ final class Transport extends Gtk\Box
             foreach ($this->performerLabels as $index => $label) {
                 $label->setText($artists[$index] ?? '');
                 if (isset($this->avatars[$index])) {
-                    $this->avatars[$index]->setText($artists[$index] ?? null);
+                    $avatar = $this->avatars[$index];
+                    $avatar->setText($artists[$index] ?? null);
+                    $path = $track['photos'][$index] ?? null;
+                    if (($this->portraits[$index] ?? null) !== $path) {
+                        $image = null;
+                        if (null !== $path && is_readable($path)) {
+                            $picture = new Gtk\Picture();
+                            $picture->setFilename($path);
+                            $image = $picture->paintable;
+                        }
+                        $avatar->setCustomImage($image);
+                        $this->portraits[$index] = null === $image ? null : $path;
+                    }
                 }
             }
             $this->guestLink->setVisible(isset($artists[1]));
