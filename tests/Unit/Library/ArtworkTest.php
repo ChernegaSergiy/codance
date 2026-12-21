@@ -59,6 +59,16 @@ final class ArtworkTest extends TestCase
         self::assertSame(['embedded.jpg'], $tracks[6]['photos']);
     }
 
+    public function testGuestWithoutSoloReleasesUsesCollaborationArtwork() : void
+    {
+        $tracks = Artwork::withPhotos([
+            ['artist' => 'A, Guest', 'album_artist' => 'A', 'cover' => 'duet.jpg', 'artist_photo' => 'a.jpg'],
+            ['artist' => 'B, Guest', 'album_artist' => 'B', 'cover' => null]
+        ]);
+        self::assertSame(['a.jpg', 'duet.jpg'], $tracks[0]['photos']);
+        self::assertSame([1 => 'duet.jpg'], $tracks[1]['photos']);
+    }
+
     public function testEmbeddedAndFolderArtwork() : void
     {
         $old = getenv('XDG_CACHE_HOME');
