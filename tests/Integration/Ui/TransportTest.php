@@ -111,11 +111,21 @@ final class TransportTest extends TestCase
         $track = ['title' => 'Song', 'artist' => 'Band, Guest', 'album_artist' => 'Band', 'album' => 'Record', 'cover' => 0];
         $transport->track($track);
         $links = [];
+        $separator = null;
         foreach (self::controls($transport) as $widget) {
-            if ($widget instanceof Gtk\Label && $widget->getParent() instanceof Gtk\Button) {
-                $links[$widget->getText()] = $widget->getParent();
+            if ($widget instanceof Gtk\Label && '·' === $widget->getText()) {
+                $separator = $widget;
+            }
+            if ($widget instanceof Gtk\Button) {
+                foreach (self::controls($widget) as $child) {
+                    if ($child instanceof Gtk\Label) {
+                        $links[$child->getText()] = $widget;
+                    }
+                }
             }
         }
+        self::assertNotNull($separator);
+        self::assertSame($links['Guest']->getParent(), $separator->getParent());
         foreach (['Band', 'Guest', 'Record'] as $name) {
             $links[$name]->emit('clicked');
         }
