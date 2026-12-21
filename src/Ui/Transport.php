@@ -15,9 +15,9 @@ final class Transport extends Gtk\Box
 {
     private Gtk\Label $title;
     private Gtk\Label $artist;
-    private Gtk\Label $guest;
     private Gtk\Box $guestLink;
-    private Gtk\Label $album;
+    private array $performerLabels = [];
+    private Adw\ButtonContent|Gtk\Label $album;
     private Gtk\Label $elapsed;
     private Gtk\Label $duration;
     private Gtk\Button $play;
@@ -42,51 +42,54 @@ final class Transport extends Gtk\Box
         $this->setMarginBottom($large ? 12 : 4);
 
         $this->title = new EllipsizedLabel('', $large ? 'title-2' : 'heading');
-        $this->artist = new EllipsizedLabel('', 'dim-label');
         $this->art = new AlbumCover(0, $large ? 290 : 46);
 
         $metadata = new Gtk\Box(Gtk\Orientation::VERTICAL, 3);
         $metadata->setValign(Gtk\Align::CENTER);
-
-        foreach ([$this->title, $this->artist] as $line) {
-            $line->setXalign($large ? 0.5 : 0);
-            $line->max_width_chars = $large ? 32 : 22;
-            $line->single_line_mode = true;
-            if (! $large || $line === $this->title) {
-                $metadata->append($line);
-            }
-        }
+        $this->title->setXalign($large ? 0.5 : 0);
+        $this->title->max_width_chars = $large ? 32 : 22;
+        $this->title->single_line_mode = true;
+        $metadata->append($this->title);
 
         if ($large) {
-            $links = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 0);
-            $links->setHalign(Gtk\Align::CENTER);
-            $this->album = new EllipsizedLabel('', 'dim-label');
-            $this->guest = new EllipsizedLabel('', 'dim-label');
-            $this->guestLink = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 0);
-            $this->guestLink->append(new Gtk\Label(' & '));
-            $this->guestLink->setVisible(false);
-            foreach ([$this->artist, $this->guest, $this->album] as $label) {
-                $label->max_width_chars = 18;
-                $button = new Gtk\Button();
-                $button->addCssClass('flat');
-                $button->addCssClass('now-playing-link');
-                $button->setChild($label);
-                if ($label === $this->album) {
-                    $links->append(new Gtk\Label(' · '));
-                    $button->setTooltipText('Show album');
-                    $button->connect('clicked', fn () => $command('album'));
-                } else {
-                    $button->setTooltipText('Show artist');
-                    $button->connect('clicked', fn () => $command('artist', $label->getText()));
-                }
-                if ($label === $this->guest) {
-                    $this->guestLink->append($button);
-                    $links->append($this->guestLink);
-                } else {
-                    $links->append($button);
-                }
+            if (class_exists(Adw\WrapBox::class)) {
+                $artists = new Adw\WrapBox();
+                $artists->setAlign(0.5);
+                $artists->setChildSpacing(0);
+                $artists->setLineSpacing(4);
+                $artists->setWrapPolicy(Adw\WrapPolicy::NATURAL);
+            } else {
+                $artists = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 0);
+                $artists->setHalign(Gtk\Align::CENTER);
             }
-            $metadata->append($links);
+            $artists->append($this->performerButton(0));
+            $this->guestLink = new Gtk\Box(Gtk\Orientation::HORIZONTAL, 0);
+            $this->guestLink->append(new Gtk\Label('·'));
+            $this->guestLink->append($this->performerButton(1));
+            $this->guestLink->setVisible(false);
+            $artists->append($this->guestLink);
+            $metadata->append($artists);
+
+            $album = new Gtk\Button();
+            $album->setHalign(Gtk\Align::CENTER);
+            $album->addCssClass('flat');
+            $album->addCssClass('dim-label');
+            if (class_exists(Adw\ButtonContent::class)) {
+                $this->album = new Adw\ButtonContent();
+                $this->album->setIconName('media-optical-symbolic');
+                $this->album->setCanShrink(true);
+            } else {
+                $this->album = new EllipsizedLabel('');
+            }
+            $album->setChild($this->album);
+            $album->setTooltipText('Show album');
+            $album->connect('clicked', fn () => $command('album'));
+            $metadata->append($album);
+        } else {
+            $this->artist = new EllipsizedLabel('', 'dim-label');
+            $this->artist->max_width_chars = 22;
+            $this->artist->single_line_mode = true;
+            $metadata->append($this->artist);
         }
 
         $buttons = new Gtk\Box(Gtk\Orientation::HORIZONTAL, $large ? 14 : 6);
@@ -251,15 +254,37 @@ final class Transport extends Gtk\Box
         $this->favorite->setTooltipText($active ? 'Remove from Favorites' : 'Add to Favorites');
     }
 
+    private function performerButton(int $index) : Gtk\Button
+    {
+        $label = new EllipsizedLabel('');
+        $label->max_width_chars = 22;
+        $this->performerLabels[$index] = $label;
+
+        $button = new Gtk\Button();
+        $button->addCssClass('flat');
+        $button->addCssClass('now-playing-link');
+        $button->setChild($label);
+        $button->setTooltipText('Show artist');
+        $command = $this->command;
+        $button->connect('clicked', fn () => $command('artist', $label->getText()));
+
+        return $button;
+    }
+
     public function track(array $track) : void
     {
         $this->title->setText($track['title']);
         if ($this->large) {
             $artists = Library::artists($track);
-            $this->artist->setText($artists[0]);
-            $this->guest->setText($artists[1] ?? '');
+            foreach ($this->performerLabels as $index => $label) {
+                $label->setText($artists[$index] ?? '');
+            }
             $this->guestLink->setVisible(isset($artists[1]));
-            $this->album->setText($track['album']);
+            if ($this->album instanceof Adw\ButtonContent) {
+                $this->album->setLabel($track['album']);
+            } else {
+                $this->album->setText($track['album']);
+            }
         } else {
             $this->artist->setText($track['artist']);
         }
