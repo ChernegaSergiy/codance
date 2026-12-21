@@ -42,6 +42,23 @@ final class ArtworkTest extends TestCase
         self::assertArrayNotHasKey('photos', $tracks[4]);
     }
 
+    public function testCoverFallbackUsesTheArtistsOwnReleases() : void
+    {
+        $tracks = Artwork::withPhotos([
+            ['artist' => 'A, B', 'album_artist' => 'A', 'cover' => 'single.jpg'],
+            ['artist' => 'A', 'cover' => 'album.jpg'],
+            ['artist' => 'A', 'cover' => 'album.jpg'],
+            ['artist' => 'B', 'cover' => 'b.jpg'],
+            ['artist' => 'A, Guest', 'album_artist' => 'A', 'cover' => null],
+            ['artist' => 'C', 'cover' => 'c.jpg', 'path' => '/c/song', 'folder_photo' => 'portrait.jpg'],
+            ['artist' => 'D', 'cover' => 'd.jpg', 'artist_photo' => 'embedded.jpg']
+        ]);
+        self::assertSame(['album.jpg', 'b.jpg'], $tracks[0]['photos']);
+        self::assertSame(['album.jpg'], $tracks[4]['photos']);
+        self::assertSame(['portrait.jpg'], $tracks[5]['photos']);
+        self::assertSame(['embedded.jpg'], $tracks[6]['photos']);
+    }
+
     public function testEmbeddedAndFolderArtwork() : void
     {
         $old = getenv('XDG_CACHE_HOME');
