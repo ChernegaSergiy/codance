@@ -39,13 +39,13 @@ final class Index
     public function tracks() : array
     {
         $tracks = $this->db->query(<<<'SQL'
-            SELECT t.id, t.title, t.artist, t.album_artist, t.album, t.cover, t.path, t.duration, t.year, t.track_number, t.disc_number, t.fingerprint, t.legacy_fingerprint
+            SELECT t.id, t.title, t.artist, t.album_artist, t.album, t.cover, t.artist_photo, t.guest_photo, t.folder_photo, t.path, t.duration, t.year, t.track_number, t.disc_number, t.fingerprint, t.legacy_fingerprint
             FROM tracks t JOIN sources s ON s.id = t.source_id
             WHERE s.available = 1
             SQL)->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
         uasort($tracks, fn ($a, $b) => strnatcasecmp($a['path'], $b['path']));
 
-        return $tracks;
+        return Artwork::withPhotos($tracks);
     }
 
     /** @return list<string> Folders unavailable during this pass. */
@@ -112,7 +112,7 @@ final class Index
 
     private function prepareChanges(int $source, string $root, array $files, Closure $progress) : array
     {
-        $query = $this->db->prepare('SELECT path, fingerprint, cover, id, device, inode, mtime, size, ctime FROM tracks WHERE source_id = ?');
+        $query = $this->db->prepare('SELECT path, fingerprint, artist_photo, guest_photo, folder_photo, cover, id, device, inode, mtime, size, ctime FROM tracks WHERE source_id = ?');
         $query->execute([$source]);
         $old = $query->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
         $missing = array_diff_key($old, $files);
@@ -128,18 +128,26 @@ final class Index
         $updates = [];
         $done = 0;
         $siblings = [];
+        $photos = [];
         $removed = array_column($missing, 'id', 'id');
         foreach ($files as $path => $stat) {
             $progress($done++);
             $dir = dirname($path);
             if (! array_key_exists($dir, $siblings)) {
                 $siblings[$dir] = Artwork::sibling($path);
+                $photos[$dir] = Artwork::localPhoto($dir);
             }
             $id = $old[$path]['id'] ?? null;
             $previous = $old[$path]['fingerprint'] ?? null;
-            unset($old[$path]['fingerprint']);
+            $current = ($old[$path]['folder_photo'] ?? null) === $photos[$dir];
+            foreach (['artist_photo', 'guest_photo'] as $key) {
+                if (isset($old[$path][$key]) && ! is_readable($old[$path][$key])) {
+                    $current = false;
+                }
+            }
+            unset($old[$path]['fingerprint'], $old[$path]['artist_photo'], $old[$path]['guest_photo'], $old[$path]['folder_photo']);
             $cover = $old[$path]['cover'] ?? null;
-            if (null !== $id && $id !== $resumeId && $old[$path] === ['cover' => $cover, 'id' => $id] + $stat
+            if ($current && null !== $id && $id !== $resumeId && $old[$path] === ['cover' => $cover, 'id' => $id] + $stat
                 && ($cover === $siblings[$dir] || (null !== $cover && dirname($cover) !== $dir && is_readable($cover)))) {
                 continue;
             }
@@ -153,6 +161,7 @@ final class Index
             $migrating = isset($old[$path]) && null === $old[$path]['ctime'];
             $track = Library::describe($root, $path, $migrating ? $previous : null);
             $track['legacy_fingerprint'] ??= null;
+            $track['folder_photo'] = $photos[$dir];
             $track['cover'] ??= $siblings[$dir];
             $updates[] = compact('id', 'source') + $stat + $track;
         }
@@ -164,11 +173,12 @@ final class Index
     private function sync(int $source, array $updates, array $removed) : void
     {
         $save = $this->db->prepare(<<<'SQL'
-            INSERT INTO tracks (id, source_id, device, inode, mtime, size, title, artist, album_artist, album, cover, path, duration, year, track_number, disc_number, fingerprint, legacy_fingerprint, ctime)
-            VALUES (:id, :source, :device, :inode, :mtime, :size, :title, :artist, :album_artist, :album, :cover, :path, :duration, :year, :track_number, :disc_number, :fingerprint, :legacy_fingerprint, :ctime)
+            INSERT INTO tracks (id, source_id, device, inode, mtime, size, title, artist, album_artist, album, cover, artist_photo, guest_photo, folder_photo, path, duration, year, track_number, disc_number, fingerprint, legacy_fingerprint, ctime)
+            VALUES (:id, :source, :device, :inode, :mtime, :size, :title, :artist, :album_artist, :album, :cover, :artist_photo, :guest_photo, :folder_photo, :path, :duration, :year, :track_number, :disc_number, :fingerprint, :legacy_fingerprint, :ctime)
             ON CONFLICT(id) DO UPDATE SET
                 device = excluded.device, inode = excluded.inode, mtime = excluded.mtime, size = excluded.size,
                 title = excluded.title, artist = excluded.artist, album_artist = excluded.album_artist, album = excluded.album,
+                artist_photo = excluded.artist_photo, guest_photo = excluded.guest_photo, folder_photo = excluded.folder_photo,
                 cover = excluded.cover, path = excluded.path, duration = excluded.duration,
                 year = excluded.year, track_number = excluded.track_number, disc_number = excluded.disc_number,
                 legacy_fingerprint = CASE WHEN tracks.fingerprint = excluded.fingerprint

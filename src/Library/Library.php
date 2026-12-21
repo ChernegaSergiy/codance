@@ -72,17 +72,23 @@ final class Library
     {
         $folder = realpath($folder) ?: $folder;
         $tracks = [];
+        $photos = [];
         $files = iterator_to_array(Scanner::files($folder));
         foreach ($files as $path => $stat) {
             $progress?->__invoke(1, 1, count($tracks), count($files));
             $track = self::describe($folder, $path);
             $track['cover'] ??= Artwork::sibling($path);
+            $dir = dirname($path);
+            if (! array_key_exists($dir, $photos)) {
+                $photos[$dir] = Artwork::localPhoto($dir);
+            }
+            $track['folder_photo'] = $photos[$dir];
             $tracks[] = $track;
         }
 
         usort($tracks, fn ($a, $b) => strnatcasecmp($a['path'], $b['path']));
 
-        return $tracks;
+        return Artwork::withPhotos($tracks);
     }
 
     public static function describe(string $folder, string $path, ?string $previous = null) : array
@@ -117,11 +123,11 @@ final class Library
         $year = (int) substr($tags['year'] ?? $tags['date'] ?? '', 0, 4) ?: null;
         $track_number = max(0, (int) ($tags['track_number'] ?? $tags['tracknumber'] ?? $tags['track'] ?? 0)) ?: null;
         $disc_number = max(0, (int) ($tags['part_of_a_set'] ?? $tags['disc_number'] ?? $tags['discnumber'] ?? $tags['disc'] ?? 0)) ?: null;
-        $cover = Artwork::cache($info['comments']['picture'] ?? []);
 
         $fingerprint = Fingerprint::compute($path, $info);
 
-        $track = compact('title', 'artist', 'album_artist', 'album', 'cover', 'path', 'duration', 'year', 'track_number', 'disc_number', 'fingerprint');
+        $track = compact('title', 'artist', 'album_artist', 'album', 'path', 'duration', 'year', 'track_number', 'disc_number', 'fingerprint');
+        $track += Artwork::embedded($info['comments']['picture'] ?? [], self::artists($track));
         if (null !== $previous && $previous !== $fingerprint && Fingerprint::compute($path, $info, true) === $previous) {
             $track['legacy_fingerprint'] = $previous;
         }

@@ -32,6 +32,88 @@ final class Artwork
         return $tracks[$id]['cover'];
     }
 
+    /** Keep performer pictures out of the album cover candidates. */
+    public static function embedded(array $pictures, array $artists) : array
+    {
+        $covers = [];
+        $photos = [];
+        foreach ($pictures as $picture) {
+            $type = $picture['picturetype'] ?? '';
+            $lead = 'Lead artist/lead performer/soloist' === $type;
+            if (! $lead && ! in_array($type, ['Artist/performer', 'Band/Orchestra'], true)) {
+                $covers[] = $picture;
+                continue;
+            }
+
+            $name = trim($picture['description'] ?? '');
+            $index = array_search($name, $artists, true);
+            if (false === $index) {
+                if (count($artists) > 1 && ! $lead) {
+                    continue;
+                }
+                $index = 0;
+            }
+            $photos[$index][] = $picture;
+        }
+
+        return [
+            'cover' => self::cache($covers),
+            'artist_photo' => self::cache($photos[0] ?? []),
+            'guest_photo' => self::cache($photos[1] ?? [])
+        ];
+    }
+
+    public static function localPhoto(string $dir) : ?string
+    {
+        $file = $dir . '/artist.jpg';
+        if (is_link($file) || ! is_file($file) || ! is_readable($file) || filesize($file) > 16777216) {
+            return null;
+        }
+
+        return self::cache([['data' => @file_get_contents($file, false, null, 0, 16777217)]]);
+    }
+
+    /** Share portraits by credit, ignoring ambiguous artist.jpg files in mixed folders. */
+    public static function withPhotos(array $tracks) : array
+    {
+        $embedded = [];
+        $folders = [];
+        foreach ($tracks as $track) {
+            $artists = Library::artists($track);
+            foreach ($artists as $i => $name) {
+                if ('Local music' === $name) {
+                    continue;
+                }
+                $embedded[$name] ??= $track[0 === $i ? 'artist_photo' : 'guest_photo'] ?? null;
+            }
+            if (isset($track['folder_photo'])) {
+                $folders[dirname($track['path'])][$artists[0]] = $track['folder_photo'];
+            }
+        }
+
+        $local = [];
+        foreach ($folders as $dir => $names) {
+            if (1 !== count($names)) {
+                unset($folders[$dir]);
+                continue;
+            }
+            $local += $names;
+        }
+        foreach ($tracks as $id => $track) {
+            foreach (Library::artists($track) as $i => $name) {
+                $photo = 'Local music' === $name
+                    ? ($track['artist_photo'] ?? $folders[dirname($track['path'])][$name] ?? null)
+                    : ($embedded[$name] ?? $local[$name] ?? null);
+                if (null !== $photo) {
+                    $tracks[$id]['photos'][$i] = $photo;
+                }
+            }
+            unset($tracks[$id]['artist_photo'], $tracks[$id]['guest_photo'], $tracks[$id]['folder_photo']);
+        }
+
+        return $tracks;
+    }
+
     public static function cache(array $pictures) : ?string
     {
         foreach ($pictures as $picture) {

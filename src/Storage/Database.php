@@ -22,7 +22,7 @@ final class Database
         ]);
         $db->exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL');
         $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-        if ($version > 9) {
+        if ($version > 10) {
             throw new RuntimeException('This library requires a newer version of Codance.');
         }
 
@@ -133,6 +133,18 @@ final class Database
                 ALTER TABLE tracks ADD COLUMN album_artist TEXT;
                 UPDATE tracks SET mtime = -1;
                 PRAGMA user_version=9;
+                COMMIT;
+                SQL);
+        }
+
+        if ($version < 10) {
+            $db->exec(<<<'SQL'
+                BEGIN IMMEDIATE;
+                ALTER TABLE tracks ADD COLUMN artist_photo TEXT;
+                ALTER TABLE tracks ADD COLUMN guest_photo TEXT;
+                ALTER TABLE tracks ADD COLUMN folder_photo TEXT;
+                UPDATE tracks SET mtime = -1;
+                PRAGMA user_version=10;
                 COMMIT;
                 SQL);
         }
