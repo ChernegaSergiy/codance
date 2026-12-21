@@ -42,6 +42,42 @@ final class IndexTest extends TestCase
         rmdir($this->dir);
     }
 
+    public function testArtistPhotoChangesWithoutEditingTheTrack() : void
+    {
+        $old = getenv('XDG_CACHE_HOME');
+        putenv("XDG_CACHE_HOME=$this->dir");
+        $file = "$this->dir/music/artist.jpg";
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+        try {
+            $this->index->refresh();
+            $id = array_key_first($this->index->tracks());
+            file_put_contents($file, $png);
+            $this->index->refresh();
+            $track = $this->index->tracks()[$id];
+            self::assertSame($png, file_get_contents($track['photos'][0]));
+            self::assertNull($track['cover']);
+            unlink($file);
+            $this->index->refresh();
+            self::assertArrayNotHasKey('photos', $this->index->tracks()[$id]);
+
+            // A real ID3v2.3 APIC frame with picture type 7 (lead artist).
+            $data = "\0image/png\0\x07\0" . $png;
+            $frame = 'APIC' . pack('N', strlen($data)) . "\0\0" . $data;
+            $mp3 = "$this->dir/music/portrait.mp3";
+            file_put_contents($mp3, "ID3\x03\0\0\0\0\0" . chr(strlen($frame)) . $frame . str_repeat("\xff\xfb\x90\x00" . str_repeat("\0", 413), 8));
+            $this->index->refresh();
+            $tracks = array_column($this->index->tracks(), null, 'path');
+            self::assertNull($tracks[$mp3]['cover']);
+            self::assertSame($track['photos'][0], $tracks[$mp3]['photos'][0]);
+        } finally {
+            putenv(false === $old ? 'XDG_CACHE_HOME' : "XDG_CACHE_HOME=$old");
+            foreach (glob("$this->dir/codance/covers/*") as $cached) {
+                unlink($cached);
+            }
+            @rmdir("$this->dir/codance/covers");
+        }
+    }
+
     public function testFavoritesSurviveRestartRenameAndOfflineFolders() : void
     {
         $root = "$this->dir/music";

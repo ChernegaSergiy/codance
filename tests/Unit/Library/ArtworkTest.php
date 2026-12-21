@@ -26,6 +26,22 @@ final class ArtworkTest extends TestCase
         self::assertSame(0, Artwork::forAlbum($tracks, [4, 8]));
     }
 
+    public function testPortraitsFollowArtistCreditsAcrossTracks() : void
+    {
+        $tracks = Artwork::withPhotos([
+            ['artist' => 'A, B', 'album_artist' => 'A', 'folder_photo' => 'a.jpg', 'path' => '/a/song'],
+            ['artist' => 'B', 'artist_photo' => 'b.png', 'folder_photo' => 'other.jpg', 'path' => '/b/song'],
+            ['artist' => 'A'],
+            ['artist' => 'C', 'folder_photo' => 'mixed.jpg', 'path' => '/mix/1'],
+            ['artist' => 'D', 'folder_photo' => 'mixed.jpg', 'path' => '/mix/2']
+        ]);
+        self::assertSame(['a.jpg', 'b.png'], $tracks[0]['photos']);
+        self::assertSame(['b.png'], $tracks[1]['photos']);
+        self::assertSame(['a.jpg'], $tracks[2]['photos']);
+        self::assertArrayNotHasKey('photos', $tracks[3]);
+        self::assertArrayNotHasKey('photos', $tracks[4]);
+    }
+
     public function testEmbeddedAndFolderArtwork() : void
     {
         $old = getenv('XDG_CACHE_HOME');
@@ -36,6 +52,11 @@ final class ArtworkTest extends TestCase
             self::assertNull(Artwork::cache([['data' => 'invalid']]));
             $path = Artwork::cache([['data' => $png]]);
             self::assertSame($png, file_get_contents($path));
+            $artist = ['picturetype' => 'Artist/performer', 'data' => $png];
+            $pictures = Artwork::embedded([$artist, $artist + ['description' => 'Guest']], ['Band', 'Guest']);
+            self::assertNull($pictures['cover']);
+            self::assertNull($pictures['artist_photo']);
+            self::assertSame($path, $pictures['guest_photo']);
             self::assertSame($path, Artwork::cache([['data' => $png]]));
             self::assertNull(Artwork::sibling("$root/song.mp3"));
             file_put_contents("$root/front.png", $png);
