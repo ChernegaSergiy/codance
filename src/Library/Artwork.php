@@ -79,10 +79,14 @@ final class Artwork
         $embedded = [];
         $folders = [];
         $releases = [];
+        $collaborations = [];
         foreach ($tracks as $id => $track) {
             $artists = Library::artists($track);
             if ('Local music' !== $artists[0] && is_string($track['cover'] ?? null)) {
                 $releases[$artists[0]][] = $id;
+                if (isset($artists[1])) {
+                    $collaborations[$artists[1]][] = $id;
+                }
             }
             foreach ($artists as $i => $name) {
                 if ('Local music' === $name) {
@@ -103,8 +107,8 @@ final class Artwork
             }
             $local += $names;
         }
-        // A single cover per primary artist keeps the avatar stable across tracks.
-        foreach ($releases as $name => $ids) {
+        // Prefer primary credits even when guest appearances are more frequent.
+        foreach ($releases + $collaborations as $name => $ids) {
             if (! isset($embedded[$name])) {
                 $local[$name] ??= self::forAlbum($tracks, $ids);
             }
